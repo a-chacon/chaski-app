@@ -26,6 +26,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useNotification } from "../NotificationContext";
 import { useAppContext } from "../AppContext";
 import { useTranslation } from "react-i18next";
+import { sanitizeUrl } from "../helpers/sanitizeUrl";
 
 interface EntryShareProps {
   entry: EntryInterface;
@@ -45,7 +46,8 @@ const EntryShare: React.FC<EntryShareProps> = ({
   const { isMobilePlatform } = useAppContext();
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-  const { title, link, description } = entry;
+  const { title, description } = entry;
+  const link = sanitizeUrl(entry.link);
   const [mastodonUrl, setMastodonUrl] = useState("");
 
   // Encode the title, description, and link for use in URLs

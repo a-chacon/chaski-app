@@ -10,6 +10,7 @@ import {
   useDisclosure,
 } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { sanitizeUrl } from "../helpers/sanitizeUrl";
 import { FeedInterface } from "../interfaces.ts";
 import FeedSiteActions from "./FeedSiteActions.tsx";
 import { Link } from "@tanstack/react-router";
@@ -30,7 +31,7 @@ const FeedSite: React.FC<FeedSiteProps> = ({ feed }) => {
   const handleCopy = async (e: React.MouseEvent) => {
     e.preventDefault();
     try {
-      await navigator.clipboard.writeText(currentFeed.link);
+      await navigator.clipboard.writeText(sanitizeUrl(currentFeed.link));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -104,7 +105,7 @@ const FeedSite: React.FC<FeedSiteProps> = ({ feed }) => {
             </button>
           </Tooltip>
           <a
-            href={currentFeed.link}
+            href={sanitizeUrl(currentFeed.link)}
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs text-foreground-400 hover:text-foreground-600 truncate transition-colors"

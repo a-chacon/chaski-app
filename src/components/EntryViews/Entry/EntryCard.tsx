@@ -5,6 +5,7 @@ import moment from "moment";
 import EntryActions from "../../EntryActions";
 import { useAppContext } from "../../../AppContext";
 import { updateEntryAsRead } from "../../../helpers/entriesData";
+import { sanitizeUrl } from "../../../helpers/sanitizeUrl";
 
 interface EntryCardProps {
   entry: EntryInterface;
@@ -32,7 +33,7 @@ const EntryCard: React.FC<EntryCardProps> = ({ entry: inputEntry, preview = fals
 
   const renderEntryLink = (className: string | undefined, children: React.ReactNode) =>
     preview ? (
-      <a href={entry.link} target="_blank" rel="noopener noreferrer" className={className} data-nav-item>
+      <a href={sanitizeUrl(entry.link)} target="_blank" rel="noopener noreferrer" className={className} data-nav-item>
         {children}
       </a>
     ) : (

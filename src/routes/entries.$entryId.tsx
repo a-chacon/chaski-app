@@ -2,7 +2,8 @@ import { createFileRoute, useRouter, Link } from "@tanstack/react-router";
 import MainSectionLayout from "../components/layout/MainSectionLayout";
 import { useEffect, useState } from "react";
 import { EntryInterface } from "../interfaces";
-import parse, { Element, domToReact, HTMLReactParserOptions } from "html-react-parser";
+import { createElement } from "react";
+import parse, { Element, domToReact, attributesToProps, HTMLReactParserOptions } from "html-react-parser";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import EntryActions from "../components/EntryActions";
 import ThumbnailOrMedia from "../components/ThumbnailOrMedia";
@@ -14,7 +15,11 @@ import { Button, Spinner, Tooltip } from "@heroui/react";
 import { getEntry, scrapeEntry, updateEntryAsRead } from "../helpers/entriesData";
 import { useAppContext } from "../AppContext";
 import { useTranslation } from 'react-i18next';
+import { sanitizeUrl, resolveUrl, resolveSrcSet } from "../helpers/sanitizeUrl";
 import ErrorBoundary, { ErrorMessage } from "../components/ErrorBoundary";
+
+const MEDIA_TAGS = new Set(["img", "source", "video", "audio", "iframe"]);
+const VOID_TAGS = new Set(["img", "source"]);
 
 export const Route = createFileRoute("/entries/$entryId")({
   component: Entry,
@@ -72,20 +77,38 @@ function Entry() {
 
 
 
+  const baseUrl = entry?.link || entry?.feed?.link;
+
   const parseOptions: HTMLReactParserOptions = {
     replace(node) {
       if (node instanceof Element && node.name === "h1") {
         return <></>;
       }
+      if (node instanceof Element && MEDIA_TAGS.has(node.name)) {
+        const props: Record<string, unknown> = attributesToProps(node.attribs);
+        if (props.src) props.src = resolveUrl(props.src as string, baseUrl);
+        if (props.poster) props.poster = resolveUrl(props.poster as string, baseUrl);
+        if (props.srcSet) props.srcSet = resolveSrcSet(props.srcSet as string, baseUrl);
+        const children = VOID_TAGS.has(node.name)
+          ? undefined
+          : domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions);
+        return createElement(node.name, props, children);
+      }
       if (node instanceof Element && node.name === "a") {
-        const { href, ...rest } = node.attribs;
+        const { href, target: _target, rel: _rel, ...attribs } = node.attribs;
+        const rest = attributesToProps(attribs);
+        // In-page anchors stay as they are
+        if (href?.startsWith("#")) return undefined;
+        const cleanHref = href ? sanitizeUrl(resolveUrl(href, baseUrl)!) : undefined;
         return (
           <a
             {...rest}
-            href="#"
+            href={cleanHref}
+            target="_blank"
+            rel="noopener noreferrer"
             onClick={(e) => {
               e.preventDefault();
-              if (href) openUrl(href);
+              if (cleanHref) openUrl(cleanHref).catch(console.error);
             }}
           >
             {domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions)}

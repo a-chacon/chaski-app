@@ -21,6 +21,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
+import { sanitizeUrl } from "../helpers/sanitizeUrl";
 
 interface EntryActionsProps {
   entry: EntryInterface;
@@ -99,7 +100,7 @@ const EntryActions: React.FC<EntryActionsProps> = ({
     }
 
     try {
-      await openUrl(entry.link);
+      await openUrl(sanitizeUrl(entry.link));
     } catch (error) {
       console.error("Failed to open link in browser:", error);
     }

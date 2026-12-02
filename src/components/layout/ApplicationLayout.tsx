@@ -20,6 +20,7 @@ import { Alert, Button } from "@heroui/react";
 import updater from "../../helpers/updater";
 import { KeyboardProvider } from "../../keyboard/KeyboardProvider";
 import { type as osType } from "@tauri-apps/plugin-os";
+import { useSwipeNavigation } from "../../hooks/useSwipeNavigation";
 
 interface ApplicationProps {
   children: React.ReactNode;
@@ -50,6 +51,7 @@ const UpdaterBootstrap: React.FC<{ isMobilePlatform: boolean }> = ({ isMobilePla
 
 const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
   const { t } = useTranslation(['alerts', 'common']);
+  useSwipeNavigation();
   const [sideBarOpen, setSideBarOpen] = useState(true);
   const [isSidebarHoverVisible, setIsSidebarHoverVisible] = useState(false);
   const [entriesLayout, setEntriesLayout] = useState<string>("list");

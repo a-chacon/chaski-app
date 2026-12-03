@@ -10,6 +10,15 @@
   --font-roboto: "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-tisa: "Tisa", ui-sans-serif, system-ui, sans-serif;
   --font-garamond: "Garamond", ui-sans-serif, system-ui, sans-serif;
+  --font-applegaramond: "AppleGaramond", ui-serif, Georgia, serif;
+  --font-baskerville: "Baskerville", ui-serif, Georgia, serif;
+  --font-bookerly: "Bookerly", ui-serif, Georgia, serif;
+  --font-gawaa: "Gawaa", ui-sans-serif, system-ui, sans-serif;
+  --font-georgia: "Georgia", ui-serif, serif;
+  --font-trajan: "Trajan", ui-serif, Georgia, serif;
+  --font-assasin: "Assasin", ui-sans-serif, system-ui, sans-serif;
+  --font-theanodidot: "TheanoDidot", ui-serif, Georgia, serif;
+  --font-times: "Times", ui-serif, Georgia, serif;
 }
 
 @utility pb-safe {
@@ -108,5 +117,77 @@ body {
     font-weight: 400;
     font-display: auto;
     src: url(./assets/EB_Garamond/static/EBGaramond-Regular.ttf) format("woff2");
+  }
+
+  @font-face {
+    font-family: "AppleGaramond";
+    font-style: normal;
+    font-weight: 400;
+    font-display: auto;
+    src: url(./assets/apple-garamond-cufonfonts/AppleGaramond.ttf) format("woff2");
+  }
+
+  @font-face {
+    font-family: "Baskerville";
+    font-style: normal;
+    font-weight: 400;
+    font-display: auto;
+    src: url(./assets/baskerville-cufonfonts/baskervi.ttf) format("woff2");
+  }
+
+  @font-face {
+    font-family: "Bookerly";
+    font-style: normal;
+    font-weight: 400;
+    font-display: auto;
+    src: url(./assets/bookerly-cufonfonts/Bookerly.ttf) format("woff2");
+  }
+
+  @font-face {
+    font-family: "Gawaa";
+    font-style: normal;
+    font-weight: 400;
+    font-display: auto;
+    src: url(./assets/gawaa-2-cufonfonts/GawaaRegular.otf) format("woff2");
+  }
+
+  @font-face {
+    font-family: "Georgia";
+    font-style: normal;
+    font-weight: 400;
+    font-display: auto;
+    src: url(./assets/georgia-2-cufonfonts/georgia.ttf) format("woff2");
+  }
+
+  @font-face {
+    font-family: "Trajan";
+    font-style: normal;
+    font-weight: 400;
+    font-display: auto;
+    src: url(./assets/trajan-pro-cufonfonts/TrajanPro-Regular.ttf) format("woff2");
+  }
+
+  @font-face {
+    font-family: "Assasin";
+    font-style: normal;
+    font-weight: 400;
+    font-display: auto;
+    src: url(./assets/Assassin$.ttf) format("woff2");
+  }
+
+  @font-face {
+    font-family: "TheanoDidot";
+    font-style: normal;
+    font-weight: 400;
+    font-display: auto;
+    src: url(./assets/TheanoDidot-Regular.ttf) format("woff2");
+  }
+
+  @font-face {
+    font-family: "Times";
+    font-style: normal;
+    font-weight: 400;
+    font-display: auto;
+    src: url(./assets/times.ttf) format("woff2");
   }
 }

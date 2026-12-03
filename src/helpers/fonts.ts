@@ -4,4 +4,13 @@ export const fonts = [
   { key: "font-tisa", label: "Tisa" },
   { key: "font-roboto", label: "Roboto" },
   { key: "font-opensans", label: "Open Sans" },
+  { key: "font-applegaramond", label: "Apple Garamond" },
+  { key: "font-baskerville", label: "Baskerville" },
+  { key: "font-bookerly", label: "Bookerly" },
+  { key: "font-gawaa", label: "Gawaa" },
+  { key: "font-georgia", label: "Georgia" },
+  { key: "font-trajan", label: "Trajan" },
+  { key: "font-assasin", label: "Assasin" },
+  { key: "font-theanodidot", label: "Theano Didot" },
+  { key: "font-times", label: "Times" },
 ];

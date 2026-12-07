@@ -106,9 +106,12 @@ export default function Configurations() {
                   color="primary"
                   onChange={(e) => handleSetCurrentFont(e.target.value)}
                   defaultSelectedKeys={[currentFont]}
+                  classNames={{ value: currentFont }}
                 >
                   {fonts.map((font) => (
-                    <SelectItem key={font.key}>{font.label}</SelectItem>
+                    <SelectItem key={font.key} className={font.key}>
+                      {font.label}
+                    </SelectItem>
                   ))}
                 </Select>
 

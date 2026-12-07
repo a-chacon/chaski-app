@@ -21,6 +21,7 @@ import updater from "../../helpers/updater";
 import { KeyboardProvider } from "../../keyboard/KeyboardProvider";
 import { type as osType } from "@tauri-apps/plugin-os";
 import { useSwipeNavigation } from "../../hooks/useSwipeNavigation";
+import { fonts } from "../../helpers/fonts";
 
 interface ApplicationProps {
   children: React.ReactNode;
@@ -107,13 +108,7 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
     setCurrentFont(font);
 
     const body = document.body;
-    body.classList.remove(
-      "font-opensans",
-      "font-roboto",
-      "font-arial",
-      "font-tisa",
-      "font-garamond",
-    );
+    body.classList.remove(...fonts.map((f) => f.key));
     body.classList.add(font);
   };
 

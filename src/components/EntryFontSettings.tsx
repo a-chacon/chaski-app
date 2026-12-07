@@ -56,14 +56,14 @@ const EntryFontSettings: React.FC<EntryFontSettingsProps> = ({
           <span className="text-xs font-semibold uppercase text-foreground-500">
             {t("configurations:look.text")}
           </span>
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 max-h-48 overflow-y-auto pr-1">
             {fonts.map((font) => (
               <Button
                 key={font.key}
                 size="sm"
                 variant={currentFont === font.key ? "flat" : "light"}
                 color={currentFont === font.key ? "primary" : "default"}
-                className={`justify-start ${font.key}`}
+                className={`justify-start shrink-0 ${font.key}`}
                 fullWidth
                 onPress={() => handleSetCurrentFont(font.key)}
               >

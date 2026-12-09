@@ -15,7 +15,6 @@ import {
 import { focusZone, getActiveDialog, moveFocus, restoreFocus, scrollPage } from "./navigation";
 import { hideHints, showHints } from "./hints";
 import { closeWindow } from "../helpers/closeBehavior";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 
 interface KeyboardContextType {
   /** Whether the user turned keyboard navigation on. Off by default. */

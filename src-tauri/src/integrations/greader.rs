@@ -634,6 +634,8 @@ pub fn greader_item_to_new_entry(item: &GReaderItem, feed_id: i32) -> NewEntry {
         })
         .unwrap_or_default();
 
+    let description = item.summary.as_ref().map(|s| s.content.clone());
+
     let content = item
         .content
         .as_ref()
@@ -667,7 +669,7 @@ pub fn greader_item_to_new_entry(item: &GReaderItem, feed_id: i32) -> NewEntry {
         link,
         thumbnail: None,
         pub_date,
-        description: None,
+        description,
         content,
         read_later,
         read,

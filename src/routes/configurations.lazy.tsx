@@ -3,9 +3,6 @@ import MainSectionLayout from "../components/layout/MainSectionLayout";
 import { Button, Select, SelectItem, Slider, Switch } from "@heroui/react";
 import { useAppContext } from "../AppContext";
 import {
-  RiListUnordered,
-  RiLayoutHorizontalLine,
-  RiLayoutGridLine,
   RiAddLine,
   RiSubtractLine,
 } from "@remixicon/react";
@@ -50,8 +47,6 @@ export default function Configurations() {
     handleSetMarkAsReadOnHover,
     currentLanguage,
     handleSetCurrentLanguage,
-    handleSetEntriesLayout,
-    entriesLayout,
     isMobilePlatform,
   } = useAppContext();
 

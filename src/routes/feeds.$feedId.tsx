@@ -74,8 +74,8 @@ export default function Feed() {
         filters: {
           feed_id_eq: parseInt(feedId),
           order: entriesOrder,
-          ...(showReadEntries ? {} : { read_eq: 0 }),
-          ...(showHiddenEntries ? {} : { hidden_eq: 0 }),
+          ...(showReadEntries ? { read_eq: 1 } : { read_eq: 0 }),
+          ...(showHiddenEntries ? { hidden_eq: 1 } : { hidden_eq: 0 }),
         },
       });
 

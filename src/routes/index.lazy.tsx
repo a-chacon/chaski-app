@@ -69,8 +69,8 @@ export default function App() {
         filters: {
           account_id_eq: currentAccount.id,
           order: entriesOrder,
-          ...(showReadEntries ? {} : { read_eq: 0 }),
-          ...(showHiddenEntries ? {} : { hidden_eq: 0 }),
+          ...(showReadEntries ? { read_eq: 1 } : { read_eq: 0 }),
+          ...(showHiddenEntries ? { hidden_eq: 1 } : { hidden_eq: 0 }),
         }
       })
 

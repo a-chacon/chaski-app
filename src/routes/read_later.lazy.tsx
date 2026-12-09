@@ -20,7 +20,7 @@ export default function ReadLater() {
   const { t } = useTranslation('entries')
   const { addNotification } = useNotification()
   const { entries, setEntries, page, setPage, hasMore, setHasMore, scrollTop, setScrollTop } = useEntries("/read_later");
-  const { currentAccount, showHiddenEntries, entriesOrder } = useAppContext();
+  const { currentAccount, showHiddenEntries, showReadEntries, entriesOrder } = useAppContext();
   const isMounted = useRef(false)
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export default function ReadLater() {
     if (page === 1 && entries.length == 0) {
       fetchEntries()
     }
-  }, [page, entries.length, currentAccount?.id, showHiddenEntries, entriesOrder])
+  }, [page, entries.length, currentAccount?.id, showHiddenEntries, showReadEntries, entriesOrder])
 
   useEffect(() => {
     if (!isMounted.current) {
@@ -50,7 +50,7 @@ export default function ReadLater() {
     }
     resetEntryList()
     setHasMore(true)
-  }, [currentAccount?.id, showHiddenEntries, entriesOrder])
+  }, [currentAccount?.id, showHiddenEntries, showReadEntries, entriesOrder])
 
   const fetchEntries = async () => {
     try {
@@ -66,7 +66,8 @@ export default function ReadLater() {
           read_later_eq: 1,
           account_id_eq: currentAccount.id,
           order: entriesOrder,
-          ...(showHiddenEntries ? {} : { hidden_eq: 0 }),
+          ...(showReadEntries ? { read_eq: 1 } : { read_eq: 0 }),
+          ...(showHiddenEntries ? { hidden_eq: 1 } : { hidden_eq: 0 }),
         }
       })
 

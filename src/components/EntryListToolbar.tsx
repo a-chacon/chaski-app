@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Button, ButtonGroup, Divider, Popover, PopoverContent, PopoverTrigger, Tooltip } from "@heroui/react";
+import {
+  Button,
+  ButtonGroup,
+  Divider,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Tooltip,
+  Checkbox,
+} from "@heroui/react";
 import {
   RiCheckDoubleLine,
   RiLayoutGridLine,
@@ -35,18 +44,47 @@ const EntryListToolbar: React.FC<EntryListToolbarProps> = ({
   extraActions = [],
 }) => {
   const { t } = useTranslation("entries");
-  const { entriesLayout, handleSetEntriesLayout, entriesOrder, handleSetEntriesOrder } = useAppContext();
+  const {
+    entriesLayout,
+    handleSetEntriesLayout,
+    entriesOrder,
+    handleSetEntriesOrder,
+    showReadEntries,
+    handleSetShowReadEntries,
+    showHiddenEntries,
+    handleSetShowHiddenEntries,
+  } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
 
   const layouts = [
-    { key: "list", label: t("listView"), icon: <RiListUnordered className="w-4 h-4" /> },
-    { key: "compact", label: t("compactView"), icon: <RiLayoutHorizontalLine className="w-4 h-4" /> },
-    { key: "grid", label: t("gridView"), icon: <RiLayoutGridLine className="w-4 h-4" /> },
+    {
+      key: "list",
+      label: t("listView"),
+      icon: <RiListUnordered className="w-4 h-4" />,
+    },
+    {
+      key: "compact",
+      label: t("compactView"),
+      icon: <RiLayoutHorizontalLine className="w-4 h-4" />,
+    },
+    {
+      key: "grid",
+      label: t("gridView"),
+      icon: <RiLayoutGridLine className="w-4 h-4" />,
+    },
   ];
 
   const orders = [
-    { key: "desc" as const, label: t("newestFirst"), icon: <RiSortDesc className="w-4 h-4" /> },
-    { key: "asc" as const, label: t("oldestFirst"), icon: <RiSortAsc className="w-4 h-4" /> },
+    {
+      key: "desc" as const,
+      label: t("newestFirst"),
+      icon: <RiSortDesc className="w-4 h-4" />,
+    },
+    {
+      key: "asc" as const,
+      label: t("oldestFirst"),
+      icon: <RiSortAsc className="w-4 h-4" />,
+    },
   ];
 
   return (
@@ -77,13 +115,21 @@ const EntryListToolbar: React.FC<EntryListToolbarProps> = ({
 
       <Popover placement="bottom-end" isOpen={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger>
-          <Button isIconOnly variant="light" aria-label={t("listSettings")} title={t("listSettings")} className="text-foreground-500">
+          <Button
+            isIconOnly
+            variant="light"
+            aria-label={t("listSettings")}
+            title={t("listSettings")}
+            className="text-foreground-500"
+          >
             <RiSettings3Line className="w-5 h-5" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="p-3 items-stretch gap-3 w-72">
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold uppercase text-foreground-500">{t("layout")}</span>
+            <span className="text-xs font-semibold uppercase text-foreground-500">
+              {t("layout")}
+            </span>
             <ButtonGroup fullWidth size="sm" variant="flat">
               {layouts.map((l) => (
                 <Button
@@ -101,7 +147,9 @@ const EntryListToolbar: React.FC<EntryListToolbarProps> = ({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold uppercase text-foreground-500">{t("sortOrder")}</span>
+            <span className="text-xs font-semibold uppercase text-foreground-500">
+              {t("sortOrder")}
+            </span>
             <ButtonGroup fullWidth size="sm" variant="flat">
               {orders.map((o) => (
                 <Button
@@ -114,6 +162,24 @@ const EntryListToolbar: React.FC<EntryListToolbarProps> = ({
                 </Button>
               ))}
             </ButtonGroup>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold uppercase text-foreground-500">
+              {t("filter")}
+            </span>
+            <Checkbox
+              size="sm"
+              defaultSelected={showReadEntries}
+              onValueChange={handleSetShowReadEntries}
+            >{t("showRead")}</Checkbox>
+            <Checkbox
+              size="sm"
+              defaultSelected={showHiddenEntries}
+              onValueChange={handleSetShowHiddenEntries}
+            >
+              {t("showHidden")}
+            </Checkbox>
           </div>
 
           {extraActions.length > 0 && (

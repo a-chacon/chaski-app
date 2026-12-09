@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import EntryListToolbar from '../components/EntryListToolbar'
 import FolderActions from '../components/FolderActions'
 import { RiEditLine, RiDeleteBinLine } from '@remixicon/react'
+import { hiddenInputClasses } from '@heroui/react'
 
 export const Route = createFileRoute('/folders/$folderName')({
   component: Folder,
@@ -73,8 +74,8 @@ export default function Folder() {
           folder_eq: folderName,
           account_id_eq: accountId,
           order: entriesOrder,
-          ...(showReadEntries ? {} : { read_eq: 0 }),
-          ...(showHiddenEntries ? {} : { hidden_eq: 0 }),
+          ...(showReadEntries ? { read_eq: 1 } : { read_eq: 0 }),
+          ...(showHiddenEntries ? { hidden_eq: 1} : { hidden_eq: 0 }),
         },
       })
 

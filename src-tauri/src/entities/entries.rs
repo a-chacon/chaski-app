@@ -44,49 +44,75 @@ pub fn get_entries_with_feed(
             query = query.order(pub_date.asc());
         }
 
-        if let Some(feed_id_eq) = filter.feed_id_eq {
-            query = query.filter(entries::feed_id.eq(feed_id_eq));
-        }
-
-        if let Some(read_later_eq) = filter.read_later_eq {
-            query = query.filter(entries::read_later.eq(read_later_eq));
-        }
-
-        if let Some(read_eq) = filter.read_eq {
-            query = query.filter(entries::read.eq(read_eq));
-        }
-
-        if let Some(hidden_eq) = filter.hidden_eq {
-            query = query.filter(entries::hide.eq(hidden_eq));
-        }
-
-        if let Some(pub_date_eq) = filter.pub_date_eq {
-            let parse_from_str = NaiveDate::parse_from_str;
-            match parse_from_str(pub_date_eq.as_str(), "%Y-%m-%d") {
-                Ok(date) => {
-                    // Create NaiveDateTime at the start (midnight) and end of the day
-                    let date_start: NaiveDateTime = date.and_hms_opt(0, 0, 0).unwrap();
-                    let date_end: NaiveDateTime = date.and_hms_opt(23, 59, 59).unwrap();
-
-                    // Apply filter to the query
-                    query = query.filter(
-                        entries::pub_date
-                            .ge(date_start)
-                            .and(entries::pub_date.le(date_end)),
-                    );
-                }
-                Err(err) => {
-                    // Handle parsing error appropriately
-                    eprintln!("Date parsing error: {}", err);
-                }
-            }
-        }
         if let Some(folder_eq) = filter.folder_eq {
             query = query.filter(feeds::folder.eq(folder_eq));
         }
 
         if let Some(account_id_eq) = filter.account_id_eq {
             query = query.filter(feeds::account_id.eq(account_id_eq));
+        }
+
+        if let Some(feed_id_eq) = filter.feed_id_eq {
+            query = query.filter(entries::feed_id.eq(feed_id_eq));
+        }
+
+        let mut conditions: Vec<String> = Vec::new();
+
+        if let Some(read_later_eq) = filter.read_later_eq {
+            if read_later_eq == 1 {
+                // nada
+                query = query.filter(entries::read_later.eq(1));
+            } else {
+                query = query.filter(entries::read_later.eq(0));
+            }
+        } else {
+            query = query.filter(entries::read_later.eq(0));
+        }
+
+        if let Some(read_eq) = filter.read_eq {
+            if read_eq == 1 {
+                // nada
+            } else {
+                query = query.filter(entries::read.eq(0));
+            }
+        } else {
+            query = query.filter(entries::read.eq(0));
+        }
+
+        if let Some(hidden_eq) = filter.hidden_eq {
+            if hidden_eq == 1 {
+                // nada
+            } else {
+                query = query.filter(entries::hide.eq(0));
+            }
+        } else {
+            query = query.filter(entries::hide.eq(0));
+        }
+
+        if let Some(pub_date_eq) = filter.pub_date_eq {
+            let parse_from_str = NaiveDate::parse_from_str;
+            match parse_from_str(pub_date_eq.as_str(), "%Y-%m-%d") {
+                Ok(date) => {
+                    let date_start: NaiveDateTime = date.and_hms_opt(0, 0, 0).unwrap();
+                    let date_end: NaiveDateTime = date.and_hms_opt(23, 59, 59).unwrap();
+                    // Format datetimes in a way SQLite understands
+                    let start_str = date_start.format("%Y-%m-%d %H:%M:%S").to_string();
+                    let end_str = date_end.format("%Y-%m-%d %H:%M:%S").to_string();
+                    conditions.push(format!(
+                        "(entries.pub_date >= '{}' AND entries.pub_date <= '{}')",
+                        start_str, end_str
+                    ));
+                }
+                Err(err) => {
+                    eprintln!("Date parsing error: {}", err);
+                }
+            }
+        }
+
+        if !conditions.is_empty() {
+            let combined = format!("({})", conditions.join(" OR "));
+            // Use raw SQL for the combined OR expression. Cast to Bool SQL type for Diesel.
+            query = query.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&combined));
         }
     }
 

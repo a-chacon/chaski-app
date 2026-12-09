@@ -21,16 +21,6 @@
   --font-times: "Times", ui-serif, Georgia, serif;
 }
 
-@utility pb-safe {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-@utility mb-safe {
-  margin-bottom: env(safe-area-inset-bottom);
-}
-@utility pt-safe {
-  padding-top: env(safe-area-inset-top);
-}
-
 :root {
   --letter-spacing: 0em;
   --font-size-base: 16px;
@@ -50,8 +40,8 @@ body {
   height: 100%;
   margin: 0;
   box-sizing: border-box;
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
+  /*padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);*/
 }
 
 html {

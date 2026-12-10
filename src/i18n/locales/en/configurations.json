@@ -23,7 +23,8 @@
     "title": "Behavior",
     "markAsRead": "Mark as Read when visible in feed.",
     "autostart": "Autostart Application",
-    "autostartFlatpak": "Autostart Application (not available in Flatpak)"
+    "autostartFlatpak": "Autostart Application (not available in Flatpak)",
+    "closeToTray": "Closing the window keeps the app running in the tray."
   },
   "entries": {
     "title": "Entries",

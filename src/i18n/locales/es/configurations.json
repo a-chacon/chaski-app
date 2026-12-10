@@ -23,7 +23,8 @@
     "title": "Comportamiento",
     "markAsRead": "Marcar como leído al aparecer en pantalla.",
     "autostart": "Iniciar automáticamente la aplicación",
-    "autostartFlatpak": "Iniciar automáticamente (no disponible en Flatpak)"
+    "autostartFlatpak": "Iniciar automáticamente (no disponible en Flatpak)",
+    "closeToTray": "Al cerrar la ventana, la aplicación sigue en la bandeja."
   },
   "entries": {
     "title": "Entradas",

@@ -12,6 +12,7 @@ import KeybindingsSettings from "../components/KeybindingsSettings";
 import { useKeybindings } from "../keyboard/KeyboardProvider";
 import ContentWidthControl from "../components/ContentWidthControl";
 import { fonts } from "../helpers/fonts";
+import { getCloseToTray, setCloseToTray } from "../helpers/closeBehavior";
 
 const MIN_FONT_SIZE = 12;
 const MAX_FONT_SIZE = 28;
@@ -45,6 +46,7 @@ export default function Configurations() {
 
   const [autostartState, setAutostartState] = useState(false);
   const [isFlatpak, setIsFlatpak] = useState(false);
+  const [closeToTray, setCloseToTrayState] = useState(getCloseToTray());
 
   useEffect(() => {
     const loadAutostartState = async () => {
@@ -201,6 +203,17 @@ export default function Configurations() {
                 isSelected={autostartState}
                 onValueChange={handleAutostartChange}
                 isDisabled={isFlatpak}
+                color="primary"
+              />
+            </div>
+
+            <div className="h-px bg-divider" />
+
+            <div className="flex items-center justify-between">
+              <p className="font-medium">{t('behavior.closeToTray')}</p>
+              <Switch
+                isSelected={closeToTray}
+                onValueChange={(v) => { setCloseToTray(v); setCloseToTrayState(v); }}
                 color="primary"
               />
             </div>

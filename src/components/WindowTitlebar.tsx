@@ -28,6 +28,8 @@ import { listen } from "@tauri-apps/api/event";
 import EditAccountModal from "./EditAccountModal";
 import { useNotification } from "../NotificationContext";
 
+import { closeWindow } from "../helpers/closeBehavior";
+
 const appWindow = getCurrentWindow();
 
 const WindowTitlebar: React.FC = () => {
@@ -270,7 +272,7 @@ const WindowTitlebar: React.FC = () => {
               variant="light"
               isIconOnly
               size="sm"
-              onPress={() => appWindow.hide()}
+              onPress={() => closeWindow()}
             >
               <RiCloseLine size={16} />
             </Button>

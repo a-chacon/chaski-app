@@ -14,7 +14,7 @@ import {
 } from "./keybindings";
 import { focusZone, getActiveDialog, moveFocus, restoreFocus, scrollPage } from "./navigation";
 import { hideHints, showHints } from "./hints";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { closeWindow } from "../helpers/closeBehavior";
 
 interface KeyboardContextType {
   /** Whether the user turned keyboard navigation on. Off by default. */
@@ -116,8 +116,7 @@ export const KeyboardProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       "sidebar.toggle": () => setSideBarOpen((prev) => !prev),
       "hints.show": () => showHints(),
       "window.close": () => {
-        // Same as the titlebar close button: hide the window, the app keeps running in the tray.
-        getCurrentWindow().hide().catch(() => { });
+        closeWindow().catch(() => { });
       },
     };
 

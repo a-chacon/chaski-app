@@ -59,7 +59,7 @@ pub fn parse_rfc822_to_naive_datetime(pub_date: Option<String>) -> Option<NaiveD
 pub fn remove_html_tags(input: Option<String>) -> Option<String> {
     match input {
         Some(text) => {
-            let re = Regex::new(r"<[^>]*>").unwrap();
+            let re = Regex::new(r"<[^>]*>|＜[^＞]*＞").unwrap();
             Some(re.replace_all(&text, "").to_string())
         }
         None => None,

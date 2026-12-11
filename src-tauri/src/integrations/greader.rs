@@ -634,6 +634,9 @@ pub fn greader_item_to_new_entry(item: &GReaderItem, feed_id: i32) -> NewEntry {
         })
         .unwrap_or_default();
 
+    let description =
+        crate::core::common::remove_html_tags(item.summary.as_ref().map(|s| s.content.clone()));
+
     let content = item
         .content
         .as_ref()
@@ -663,11 +666,11 @@ pub fn greader_item_to_new_entry(item: &GReaderItem, feed_id: i32) -> NewEntry {
 
     NewEntry {
         feed_id,
-        title: item.title.clone(),
+        title: crate::core::common::remove_html_tags(item.title.clone()),
         link,
         thumbnail: None,
         pub_date,
-        description: None,
+        description,
         content,
         read_later,
         read,

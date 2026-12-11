@@ -240,47 +240,6 @@ export default function Configurations() {
           </div>
         </section>
 
-        {/* ── Entries ── */}
-        <section className="pb-10">
-          <SectionTitle title={t('entries.title')} />
-
-          <div className="flex flex-col gap-5">
-            {/* Layout */}
-            <div>
-              <p className="font-medium pb-3">{t('entries.layout')}</p>
-              <div className="flex flex-col items-start gap-2">
-                <Button
-                  color="primary"
-                  size="sm"
-                  variant={entriesLayout === "list" ? "flat" : "light"}
-                  onPress={() => handleSetEntriesLayout("list")}
-                  startContent={<RiListUnordered />}
-                >
-                  {t('entries.listView')}
-                </Button>
-                <Button
-                  color="primary"
-                  size="sm"
-                  variant={entriesLayout === "compact" ? "flat" : "light"}
-                  onPress={() => handleSetEntriesLayout("compact")}
-                  startContent={<RiLayoutHorizontalLine />}
-                >
-                  {t('entries.compactView')}
-                </Button>
-                <Button
-                  color="primary"
-                  size="sm"
-                  variant={entriesLayout === "grid" ? "flat" : "light"}
-                  onPress={() => handleSetEntriesLayout("grid")}
-                  startContent={<RiLayoutGridLine />}
-                >
-                  {t('entries.gridView')}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* ── Keyboard ── */}
         {keyboardSupported && (
           <section className="pb-10">

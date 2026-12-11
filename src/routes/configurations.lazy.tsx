@@ -2,10 +2,13 @@ import { createLazyFileRoute } from "@tanstack/react-router";
 import MainSectionLayout from "../components/layout/MainSectionLayout";
 import { Button, Select, SelectItem, Slider, Switch } from "@heroui/react";
 import { useAppContext } from "../AppContext";
-import { RiListUnordered, RiLayoutHorizontalLine, RiLayoutGridLine, RiAddLine, RiSubtractLine } from "@remixicon/react";
-import { enable, isEnabled, disable } from '@tauri-apps/plugin-autostart';
+import {
+  RiAddLine,
+  RiSubtractLine,
+} from "@remixicon/react";
+import { enable, isEnabled, disable } from "@tauri-apps/plugin-autostart";
 import { invoke } from "@tauri-apps/api/core";
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import ThemeSwitcher from "../components/ThemeSwitcher";
 import KeybindingsSettings from "../components/KeybindingsSettings";
@@ -31,15 +34,20 @@ function SectionTitle({ title }: { title: string }) {
 }
 
 export default function Configurations() {
-  const { t } = useTranslation('configurations');
+  const { t } = useTranslation("configurations");
 
   const {
-    handleSetCurrentFont, currentFont, currentFontSize, handleSetCurrentFontSize,
-    currentFontSpace, handleSetCurrentFontSpace, currentMarkAsReadOnHover,
+    handleSetCurrentFont,
+    currentFont,
+    currentFontSize,
+    handleSetCurrentFontSize,
+    currentFontSpace,
+    handleSetCurrentFontSpace,
+    currentMarkAsReadOnHover,
     handleSetMarkAsReadOnHover,
-    currentLanguage, handleSetCurrentLanguage,
-    handleSetEntriesLayout, entriesLayout, handleSetShowReadEntries, showReadEntries,
-    handleSetShowHiddenEntries, showHiddenEntries, isMobilePlatform,
+    currentLanguage,
+    handleSetCurrentLanguage,
+    isMobilePlatform,
   } = useAppContext();
 
   const { supported: keyboardSupported } = useKeybindings();
@@ -60,7 +68,6 @@ export default function Configurations() {
     loadAutostartState();
   }, [isMobilePlatform]);
 
-
   async function handleAutostartChange() {
     if (isFlatpak) return;
     if (autostartState) {
@@ -75,24 +82,23 @@ export default function Configurations() {
   return (
     <MainSectionLayout>
       <div className="flex flex-col max-w-(--content-width) mx-auto px-4">
-
         {/* Page header */}
         <div className="py-8">
-          <h1 className="text-3xl pt-2 font-bold">{t('tabs.lookAndFeel')}</h1>
+          <h1 className="text-3xl pt-2 font-bold">{t("tabs.lookAndFeel")}</h1>
           <p className="pt-1 pb-4 text-foreground-500">
-            {t('look.title')} · {t('behavior.title')} · {t('language.title')}
+            {t("look.title")} · {t("behavior.title")} · {t("language.title")}
           </p>
         </div>
 
         {/* ── Look & Feel ── */}
         <section className="pb-10">
-          <SectionTitle title={t('tabs.lookAndFeel')} />
+          <SectionTitle title={t("tabs.lookAndFeel")} />
 
           <div className="flex flex-col gap-8">
             {/* Theme */}
             <div>
               <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground-500 pb-3">
-                {t('look.theme')}
+                {t("look.theme")}
               </h3>
               <ThemeSwitcher />
             </div>
@@ -100,7 +106,7 @@ export default function Configurations() {
             {/* Font family */}
             <div>
               <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground-500 pb-3">
-                {t('look.text')}
+                {t("look.text")}
               </h3>
               <div className="flex flex-col gap-4 max-w-xs">
                 <Select
@@ -125,18 +131,28 @@ export default function Configurations() {
                     variant="flat"
                     aria-label="Decrease font size"
                     isDisabled={currentFontSize <= MIN_FONT_SIZE}
-                    onPress={() => handleSetCurrentFontSize(Math.max(MIN_FONT_SIZE, currentFontSize - 1))}
+                    onPress={() =>
+                      handleSetCurrentFontSize(
+                        Math.max(MIN_FONT_SIZE, currentFontSize - 1),
+                      )
+                    }
                   >
                     <RiSubtractLine size={16} />
                   </Button>
-                  <span className="text-sm font-medium tabular-nums">{currentFontSize}px</span>
+                  <span className="text-sm font-medium tabular-nums">
+                    {currentFontSize}px
+                  </span>
                   <Button
                     isIconOnly
                     size="sm"
                     variant="flat"
                     aria-label="Increase font size"
                     isDisabled={currentFontSize >= MAX_FONT_SIZE}
-                    onPress={() => handleSetCurrentFontSize(Math.min(MAX_FONT_SIZE, currentFontSize + 1))}
+                    onPress={() =>
+                      handleSetCurrentFontSize(
+                        Math.min(MAX_FONT_SIZE, currentFontSize + 1),
+                      )
+                    }
                   >
                     <RiAddLine size={16} />
                   </Button>
@@ -144,7 +160,7 @@ export default function Configurations() {
 
                 {/* Letter spacing */}
                 <Slider
-                  label={t('look.fontSpace')}
+                  label={t("look.fontSpace")}
                   size="sm"
                   color="primary"
                   step={0.01}
@@ -152,10 +168,12 @@ export default function Configurations() {
                   minValue={-0.1}
                   fillOffset={0}
                   defaultValue={0}
-                  formatOptions={{ signDisplay: 'always' }}
+                  formatOptions={{ signDisplay: "always" }}
                   value={currentFontSpace}
                   onChangeEnd={(value: number | number[]) =>
-                    handleSetCurrentFontSpace(Array.isArray(value) ? value[0] : value)
+                    handleSetCurrentFontSpace(
+                      Array.isArray(value) ? value[0] : value,
+                    )
                   }
                 />
               </div>
@@ -167,21 +185,21 @@ export default function Configurations() {
             {/* Preview */}
             <div className="border rounded-2xl p-4 max-w-prose">
               <p className="text-xs font-semibold uppercase tracking-wide text-foreground-400 pb-2">
-                {t('look.example')}
+                {t("look.example")}
               </p>
-              <p className="text-sm leading-relaxed">{t('look.exampleText')}</p>
+              <p className="text-sm leading-relaxed">{t("look.exampleText")}</p>
             </div>
           </div>
         </section>
 
         {/* ── Behavior ── */}
         <section className="pb-10">
-          <SectionTitle title={t('tabs.behavior')} />
+          <SectionTitle title={t("tabs.behavior")} />
 
           <div className="flex flex-col gap-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium">{t('behavior.markAsRead')}</p>
+                <p className="font-medium">{t("behavior.markAsRead")}</p>
               </div>
               <Switch
                 isSelected={currentMarkAsReadOnHover}
@@ -190,116 +208,53 @@ export default function Configurations() {
               />
             </div>
 
-            {!isMobilePlatform && (<>
-            <div className="h-px bg-divider" />
+            {!isMobilePlatform && (
+              <>
+                <div className="h-px bg-divider" />
 
-            <div className="flex items-center justify-between">
-              <div>
-                <p className={`font-medium ${isFlatpak ? "text-foreground-400" : ""}`}>
-                  {isFlatpak ? t('behavior.autostartFlatpak') : t('behavior.autostart')}
-                </p>
-              </div>
-              <Switch
-                isSelected={autostartState}
-                onValueChange={handleAutostartChange}
-                isDisabled={isFlatpak}
-                color="primary"
-              />
-            </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className={`font-medium ${isFlatpak ? "text-foreground-400" : ""}`}>
+                      {isFlatpak ? t('behavior.autostartFlatpak') : t('behavior.autostart')}
+                    </p>
+                  </div>
+                  <Switch
+                    isSelected={autostartState}
+                    onValueChange={handleAutostartChange}
+                    isDisabled={isFlatpak}
+                    color="primary"
+                  />
+                </div>
 
-            <div className="h-px bg-divider" />
+                <div className="h-px bg-divider" />
 
-            <div className="flex items-center justify-between">
-              <p className="font-medium">{t('behavior.closeToTray')}</p>
-              <Switch
-                isSelected={closeToTray}
-                onValueChange={(v) => { setCloseToTray(v); setCloseToTrayState(v); }}
-                color="primary"
-              />
-            </div>
-            </>)}
-          </div>
-        </section>
-
-        {/* ── Entries ── */}
-        <section className="pb-10">
-          <SectionTitle title={t('entries.title')} />
-
-          <div className="flex flex-col gap-5">
-            {/* Layout */}
-            <div>
-              <p className="font-medium pb-3">{t('entries.layout')}</p>
-              <div className="flex flex-col items-start gap-2">
-                <Button
-                  color="primary"
-                  size="sm"
-                  variant={entriesLayout === "list" ? "flat" : "light"}
-                  onPress={() => handleSetEntriesLayout("list")}
-                  startContent={<RiListUnordered />}
-                >
-                  {t('entries.listView')}
-                </Button>
-                <Button
-                  color="primary"
-                  size="sm"
-                  variant={entriesLayout === "compact" ? "flat" : "light"}
-                  onPress={() => handleSetEntriesLayout("compact")}
-                  startContent={<RiLayoutHorizontalLine />}
-                >
-                  {t('entries.compactView')}
-                </Button>
-                <Button
-                  color="primary"
-                  size="sm"
-                  variant={entriesLayout === "grid" ? "flat" : "light"}
-                  onPress={() => handleSetEntriesLayout("grid")}
-                  startContent={<RiLayoutGridLine />}
-                >
-                  {t('entries.gridView')}
-                </Button>
-              </div>
-            </div>
-
-            <div className="h-px bg-divider" />
-
-            {/* Filters */}
-            <div className="flex items-center justify-between">
-              <p className="font-medium">{t('entries.showRead')}</p>
-              <Switch
-                isSelected={showReadEntries}
-                onValueChange={handleSetShowReadEntries}
-                color="primary"
-              />
-            </div>
-
-            <div className="h-px bg-divider" />
-
-            <div className="flex items-center justify-between">
-              <p className="font-medium">{t('entries.showHidden')}</p>
-              <Switch
-                isSelected={showHiddenEntries}
-                onValueChange={handleSetShowHiddenEntries}
-                color="primary"
-              />
-            </div>
+                <div className="flex items-center justify-between">
+                  <p className="font-medium">{t('behavior.closeToTray')}</p>
+                  <Switch
+                    isSelected={closeToTray}
+                    onValueChange={(v) => { setCloseToTray(v); setCloseToTrayState(v); }}
+                    color="primary"
+                  />
+                </div>
+              </>)}
           </div>
         </section>
 
         {/* ── Keyboard ── */}
         {keyboardSupported && (
           <section className="pb-10">
-            <SectionTitle title={t('keyboard.title')} />
+            <SectionTitle title={t("keyboard.title")} />
             <KeybindingsSettings />
           </section>
         )}
 
         {/* ── Language ── */}
         <section className="pb-16">
-          <SectionTitle title={t('tabs.language')} />
+          <SectionTitle title={t("tabs.language")} />
 
           <div className="max-w-xs">
             <Select
-              label={t('language.select')}
+              label={t("language.select")}
               variant="bordered"
               color="primary"
               onChange={(e) => handleSetCurrentLanguage(e.target.value)}
@@ -310,7 +265,6 @@ export default function Configurations() {
             </Select>
           </div>
         </section>
-
       </div>
     </MainSectionLayout>
   );

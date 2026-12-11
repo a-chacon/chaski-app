@@ -45,6 +45,7 @@
   "increaseFontSize": "Increase font size",
   "layout": "Layout",
   "sortOrder": "Order",
+  "filter": "Filter",
   "newestFirst": "Newest",
   "oldestFirst": "Oldest",
   "editFolder": "Edit folder",

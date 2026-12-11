@@ -1,6 +1,5 @@
 use crate::db::establish_connection;
 use crate::models::{Entry, EntryWithFeed, Feed, NewEntry, ShortEntry, ShortEntryWithFeed};
-use chrono::{NaiveDate, NaiveDateTime};
 use diesel::prelude::*;
 use diesel::sql_query;
 use serde::Deserialize;
@@ -16,7 +15,6 @@ pub struct EntriesFilters {
     pub read_later_eq: Option<i32>,
     pub read_eq: Option<i32>,
     pub hidden_eq: Option<i32>,
-    pub pub_date_eq: Option<String>,
     pub folder_eq: Option<String>,
     pub account_id_eq: Option<i32>,
     /// "asc" for oldest first; anything else (or none) means newest first.
@@ -44,49 +42,44 @@ pub fn get_entries_with_feed(
             query = query.order(pub_date.asc());
         }
 
-        if let Some(feed_id_eq) = filter.feed_id_eq {
-            query = query.filter(entries::feed_id.eq(feed_id_eq));
-        }
-
-        if let Some(read_later_eq) = filter.read_later_eq {
-            query = query.filter(entries::read_later.eq(read_later_eq));
-        }
-
-        if let Some(read_eq) = filter.read_eq {
-            query = query.filter(entries::read.eq(read_eq));
-        }
-
-        if let Some(hidden_eq) = filter.hidden_eq {
-            query = query.filter(entries::hide.eq(hidden_eq));
-        }
-
-        if let Some(pub_date_eq) = filter.pub_date_eq {
-            let parse_from_str = NaiveDate::parse_from_str;
-            match parse_from_str(pub_date_eq.as_str(), "%Y-%m-%d") {
-                Ok(date) => {
-                    // Create NaiveDateTime at the start (midnight) and end of the day
-                    let date_start: NaiveDateTime = date.and_hms_opt(0, 0, 0).unwrap();
-                    let date_end: NaiveDateTime = date.and_hms_opt(23, 59, 59).unwrap();
-
-                    // Apply filter to the query
-                    query = query.filter(
-                        entries::pub_date
-                            .ge(date_start)
-                            .and(entries::pub_date.le(date_end)),
-                    );
-                }
-                Err(err) => {
-                    // Handle parsing error appropriately
-                    eprintln!("Date parsing error: {}", err);
-                }
-            }
-        }
         if let Some(folder_eq) = filter.folder_eq {
             query = query.filter(feeds::folder.eq(folder_eq));
         }
 
         if let Some(account_id_eq) = filter.account_id_eq {
             query = query.filter(feeds::account_id.eq(account_id_eq));
+        }
+
+        if let Some(feed_id_eq) = filter.feed_id_eq {
+            query = query.filter(entries::feed_id.eq(feed_id_eq));
+        }
+
+        if let Some(read_later_eq) = filter.read_later_eq {
+            if read_later_eq == 1 {
+                query = query.filter(entries::read_later.eq(1));
+            } else {
+                query = query.filter(entries::read_later.eq(0));
+            }
+        } else {
+            query = query.filter(entries::read_later.eq(0));
+        }
+
+        if let Some(read_eq) = filter.read_eq {
+            // By default include only unread. read_eq 1 include both states.
+            if read_eq != 1 {
+                query = query.filter(entries::read.eq(0));
+            }
+        } else {
+            query = query.filter(entries::read.eq(0));
+        }
+
+        if let Some(hidden_eq) = filter.hidden_eq {
+            // By default include only not hide entries. hidden_eq 1 include both states.
+            if hidden_eq != 1 {
+                query = query.filter(entries::hide.eq(0));
+            }
+        } else {
+            query = query.filter(entries::hide.eq(0));
         }
     }
 

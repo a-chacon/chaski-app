@@ -73,8 +73,8 @@ export default function Folder() {
           folder_eq: folderName,
           account_id_eq: accountId,
           order: entriesOrder,
-          ...(showReadEntries ? {} : { read_eq: 0 }),
-          ...(showHiddenEntries ? {} : { hidden_eq: 0 }),
+          ...(showReadEntries ? { read_eq: 1 } : { read_eq: 0 }),
+          ...(showHiddenEntries ? { hidden_eq: 1 } : { hidden_eq: 0 }),
         },
       })
 

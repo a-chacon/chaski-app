@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { emit } from "@tauri-apps/api/event";
 import { EntryInterface } from "../interfaces";
 
 export const getEntry = async (entry_id: number) => {
@@ -29,6 +30,15 @@ export const scrapeEntry = async (entry_id: number) => {
   }
 };
 
+let sidebarRefreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+const notifySidebarUpdated = () => {
+  clearTimeout(sidebarRefreshTimer);
+  sidebarRefreshTimer = setTimeout(() => {
+    emit("sidebar://updated", { entity: "feed", action: "update" }).catch(() => {});
+  }, 5000);
+};
+
 export const updateEntry = async (entry: EntryInterface) => {
   try {
     let id = entry.id || 0;
@@ -38,6 +48,8 @@ export const updateEntry = async (entry: EntryInterface) => {
     });
 
     const response_entry: EntryInterface = JSON.parse(message);
+
+    notifySidebarUpdated();
 
     return response_entry;
   } catch (error) {
@@ -131,5 +143,3 @@ export const updateEntryAsReadAndHide = async (entry: EntryInterface) => {
     return entry;
   }
 };
-
-

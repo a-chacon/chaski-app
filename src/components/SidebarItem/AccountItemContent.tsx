@@ -63,7 +63,6 @@ const AccountItemContent: React.FC<{ account: AccountInterface; foldSignal?: { o
 
     let unlisten: (() => void) | undefined;
 
-
     const setupSidebarListener = async () => {
       unlisten = await listen<SidebarUpdatedPayload>(SIDEBAR_UPDATED_EVENT, (event) => {
         const updatedAccountId = event.payload?.accountId;
@@ -115,4 +114,3 @@ const AccountItemContent: React.FC<{ account: AccountInterface; foldSignal?: { o
 };
 
 export default AccountItemContent;
-

@@ -60,7 +60,6 @@ const FolderItem: React.FC<FolderItemProps> = ({ account, folderName, feeds, isO
           {folder}
           {feeds.some((feed) => (feed.unread_count > 0)) && (
             <span className="relative flex items-center pr-1">
-              <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-primary-400 opacity-75"></span>
               <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-500"></span>
             </span>
           )}
@@ -88,7 +87,6 @@ const FolderItem: React.FC<FolderItemProps> = ({ account, folderName, feeds, isO
             </div>
             {feed.unread_count > 0 && (
               <span className="relative flex items-center pr-1">
-                <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-primary-400 opacity-75"></span>
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-500"></span>
               </span>
             )}

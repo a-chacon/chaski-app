@@ -248,6 +248,7 @@ pub fn spawn_feeds_update_loop(app_handle: tauri::AppHandle) {
 }
 
 async fn feeds_update_loop(app_handle: tauri::AppHandle) {
+    let mut first_run = true;
     loop {
         sleep(Duration::from_millis(500)).await;
         let conn = &mut establish_connection(&app_handle);
@@ -266,9 +267,20 @@ async fn feeds_update_loop(app_handle: tauri::AppHandle) {
             .load::<Feed>(conn)
             .expect("Error loading feeds that need to be updated");
 
+        // Only the startup pass is reported to the UI (loading state + auto reload);
+        // later background passes stay silent so the list doesn't jump while reading.
+        let report = first_run;
+        first_run = false;
+
+        if report {
+            crate::utils::sync_status::begin(&app_handle);
+        }
         for feed in feeds_to_update {
             let cloned_app_handle = app_handle.clone();
             collect_feed_content(&feed, cloned_app_handle).await;
+        }
+        if report {
+            crate::utils::sync_status::end(&app_handle);
         }
 
         sleep(Duration::from_secs(60)).await;

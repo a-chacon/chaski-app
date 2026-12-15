@@ -12,6 +12,7 @@ import { fullSync } from '../helpers/accountsData'
 import { useAppContext } from '../AppContext'
 import { useTranslation } from 'react-i18next'
 import EntryListToolbar from '../components/EntryListToolbar'
+import { useSyncStatus } from '../helpers/useSyncStatus'
 
 export const Route = createLazyFileRoute('/')({
   component: App,
@@ -26,6 +27,10 @@ export default function App() {
 
   const [refreshLoading, setRefreshLoading] = useState(false)
   const isMounted = useRef(false)
+  const isSyncing = useSyncStatus(() => {
+    setHasMore(true)
+    resetEntryList()
+  })
 
   useEffect(() => {
     const el = document.getElementById('mainDiv')
@@ -123,7 +128,7 @@ export default function App() {
           <h1 className="text-3xl pt-2 font-bold">{t('allEntries')}</h1>
           <EntryListToolbar
             onReload={handleReloadButton}
-            reloadLoading={refreshLoading}
+            reloadLoading={refreshLoading || isSyncing}
             onMarkAllAsRead={handleUpdateEntriesAsRead}
           />
         </div>

@@ -4,6 +4,11 @@ use serde_json::json;
 use tauri::command;
 
 #[command]
+pub fn is_syncing() -> bool {
+    crate::utils::sync_status::is_syncing()
+}
+
+#[command]
 pub async fn full_text_search(
     text: String,
     account_id: Option<i32>,

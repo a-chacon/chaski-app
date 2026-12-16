@@ -12,7 +12,9 @@ import { fullSync } from '../helpers/accountsData'
 import { useAppContext } from '../AppContext'
 import { useTranslation } from 'react-i18next'
 import EntryListToolbar from '../components/EntryListToolbar'
-import { useSyncStatus } from '../helpers/useSyncStatus'
+
+// Module-level so the startup reload runs once per app launch, not on every navigation.
+let startupReloadDone = false
 
 export const Route = createLazyFileRoute('/')({
   component: App,
@@ -27,10 +29,8 @@ export default function App() {
 
   const [refreshLoading, setRefreshLoading] = useState(false)
   const isMounted = useRef(false)
-  const isSyncing = useSyncStatus(() => {
-    setHasMore(true)
-    resetEntryList()
-  })
+  // True until the startup sync ends, so the list is fetched only once, already fresh.
+  const [startupSyncing, setStartupSyncing] = useState(!startupReloadDone)
 
   useEffect(() => {
     const el = document.getElementById('mainDiv')
@@ -56,10 +56,10 @@ export default function App() {
   }, [currentAccount?.id, showReadEntries, showHiddenEntries, entriesOrder])
 
   useEffect(() => {
-    if (page === 1 && entries.length === 0 && currentAccount?.id) {
+    if (!startupSyncing && page === 1 && entries.length === 0 && currentAccount?.id) {
       fetchEntries()
     }
-  }, [page, currentAccount?.id, showReadEntries, showHiddenEntries, entriesOrder])
+  }, [startupSyncing, page, currentAccount?.id, showReadEntries, showHiddenEntries, entriesOrder])
 
   const fetchEntries = async () => {
     try {
@@ -93,10 +93,18 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    if (startupReloadDone || !currentAccount?.id) return
+    startupReloadDone = true
+    fullSync(currentAccount.id)
+      .catch((error) => console.error('Startup sync failed:', error))
+      .finally(() => setStartupSyncing(false))
+  }, [currentAccount?.id])
+
   const handleReloadButton = async () => {
     setRefreshLoading(true)
     try {
-      if (currentAccount?.id && currentAccount.kind !== 'local') {
+      if (currentAccount?.id) {
         await fullSync(currentAccount.id)
       }
       resetEntryList()
@@ -128,7 +136,7 @@ export default function App() {
           <h1 className="text-3xl pt-2 font-bold">{t('allEntries')}</h1>
           <EntryListToolbar
             onReload={handleReloadButton}
-            reloadLoading={refreshLoading || isSyncing}
+            reloadLoading={refreshLoading || startupSyncing}
             onMarkAllAsRead={handleUpdateEntriesAsRead}
           />
         </div>

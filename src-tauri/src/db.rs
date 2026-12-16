@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::Path;
 
+use diesel::connection::SimpleConnection;
 use diesel::prelude::*;
 use diesel::sqlite::SqliteConnection;
 use diesel_migrations::{embed_migrations, EmbeddedMigrations, MigrationHarness};
@@ -22,8 +23,15 @@ pub fn init(app_handle: &tauri::AppHandle) {
 pub fn establish_connection(app_handle: &tauri::AppHandle) -> SqliteConnection {
     let database_url = get_db_path(app_handle).clone();
 
-    SqliteConnection::establish(&database_url)
-        .unwrap_or_else(|_| panic!("Error connecting to the database: {}", database_url))
+    let mut conn = SqliteConnection::establish(&database_url)
+        .unwrap_or_else(|_| panic!("Error connecting to the database: {}", database_url));
+
+    // Wait for locks instead of failing, and let readers run alongside a writer.
+    if let Err(e) = conn.batch_execute("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;") {
+        log::warn!(target: "chaski:db", "Failed to set SQLite pragmas: {}", e);
+    }
+
+    conn
 }
 
 fn run_migrations(app_handle: &tauri::AppHandle) {

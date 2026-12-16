@@ -90,7 +90,7 @@ pub fn spawn_greaderapi_accounts_sync_loop(app_handle: tauri::AppHandle) {
 }
 
 async fn greaderapi_accounts_sync_loop(app_handle: tauri::AppHandle) {
-    let mut first_run = true;
+    sleep(Duration::from_secs(60)).await;
     loop {
         let conn = &mut establish_connection(&app_handle);
 
@@ -98,12 +98,6 @@ async fn greaderapi_accounts_sync_loop(app_handle: tauri::AppHandle) {
             .filter(kind.eq("greaderapi"))
             .load(conn)
             .expect("Error loading GReader accounts");
-
-        let report = first_run && !greader_accounts.is_empty();
-        first_run = false;
-        if report {
-            crate::utils::sync_status::begin(&app_handle);
-        }
 
         for account in greader_accounts {
             log::info!(target: "chaski:sync", "Starting sync for account: {} (ID: {})", account.name, account.id);
@@ -127,10 +121,6 @@ async fn greaderapi_accounts_sync_loop(app_handle: tauri::AppHandle) {
                     }
                 }
             }
-        }
-
-        if report {
-            crate::utils::sync_status::end(&app_handle);
         }
 
         sleep(Duration::from_secs(60 * 60)).await;

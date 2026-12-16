@@ -200,10 +200,12 @@ pub async fn full_sync(account_id: i32, app_handle: tauri::AppHandle) -> Result<
         }
     };
 
-    if account.kind != "greaderapi" {
+    if account.kind == "local" {
+        crate::entities::feeds::sync_local_account_top_feeds(account_id, 10, app_handle.clone())
+            .await;
         let response = json!({
-            "success": false,
-            "message": "Full sync is only supported for GReaderAPI accounts",
+            "success": true,
+            "message": "Local sync completed successfully",
             "data": null
         });
         return Ok(response.to_string());

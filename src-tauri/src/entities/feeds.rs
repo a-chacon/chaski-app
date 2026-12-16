@@ -247,10 +247,44 @@ pub fn spawn_feeds_update_loop(app_handle: tauri::AppHandle) {
     });
 }
 
+pub async fn sync_local_account_top_feeds(
+    target_account_id: i32,
+    limit: i64,
+    app_handle: tauri::AppHandle,
+) {
+    let conn = &mut establish_connection(&app_handle);
+
+    let top_feeds: Vec<Feed> = feeds
+        .filter(account_id.eq(target_account_id))
+        .order(update_interval_minutes.asc())
+        .then_order_by(last_fetch.asc())
+        .limit(limit)
+        .select(Feed::as_select())
+        .load::<Feed>(conn)
+        .expect("Error loading top feeds to sync");
+
+    let semaphore = std::sync::Arc::new(tokio::sync::Semaphore::new(5));
+    let mut tasks = tokio::task::JoinSet::new();
+
+    for feed in top_feeds {
+        let handle = app_handle.clone();
+        let semaphore = semaphore.clone();
+        tasks.spawn(async move {
+            let _permit = semaphore.acquire_owned().await;
+            collect_feed_content(&feed, handle).await;
+        });
+    }
+
+    while let Some(result) = tasks.join_next().await {
+        if let Err(e) = result {
+            log::error!(target: "chaski:sync", "Feed sync task failed: {}", e);
+        }
+    }
+}
+
 async fn feeds_update_loop(app_handle: tauri::AppHandle) {
-    let mut first_run = true;
+    sleep(Duration::from_secs(60)).await;
     loop {
-        sleep(Duration::from_millis(500)).await;
         let conn = &mut establish_connection(&app_handle);
 
         let feeds_to_update: Vec<Feed> = feeds
@@ -267,22 +301,10 @@ async fn feeds_update_loop(app_handle: tauri::AppHandle) {
             .load::<Feed>(conn)
             .expect("Error loading feeds that need to be updated");
 
-        // Only the startup pass is reported to the UI (loading state + auto reload);
-        // later background passes stay silent so the list doesn't jump while reading.
-        let report = first_run;
-        first_run = false;
-
-        if report {
-            crate::utils::sync_status::begin(&app_handle);
-        }
         for feed in feeds_to_update {
             let cloned_app_handle = app_handle.clone();
             collect_feed_content(&feed, cloned_app_handle).await;
         }
-        if report {
-            crate::utils::sync_status::end(&app_handle);
-        }
-
         sleep(Duration::from_secs(60)).await;
     }
 }

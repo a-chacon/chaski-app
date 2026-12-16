@@ -18,7 +18,6 @@ mod utils {
     pub(crate) mod opml_utils;
     pub(crate) mod scrape;
     pub(crate) mod sidebar;
-    pub(crate) mod sync_status;
 }
 
 mod integrations {
@@ -180,7 +179,6 @@ pub fn run() {
             commands::utils::full_text_search,
             commands::utils::get_env,
             commands::utils::is_flatpak,
-            commands::utils::is_syncing,
             commands::filters::create_filter,
             commands::filters::update_filter,
             commands::filters::destroy_filter,

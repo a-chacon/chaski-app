@@ -22,6 +22,8 @@
   "behavior": {
     "title": "Behavior",
     "markAsRead": "Mark as Read when visible in feed.",
+    "discover": "Feed discovery",
+    "discoverDesc": "Search Chaski's directory to find feeds. It sees your IP and searches.",
     "autostart": "Autostart Application",
     "autostartFlatpak": "Autostart Application (not available in Flatpak)",
     "closeToTray": "Closing the window keeps the app running in the tray."

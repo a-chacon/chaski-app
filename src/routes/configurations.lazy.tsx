@@ -16,6 +16,7 @@ import { useKeybindings } from "../keyboard/KeyboardProvider";
 import ContentWidthControl from "../components/ContentWidthControl";
 import { fonts } from "../helpers/fonts";
 import { getCloseToTray, setCloseToTray } from "../helpers/closeBehavior";
+import { getDiscoverConsent, setDiscoverConsent } from "../helpers/discoverConsent";
 
 const MIN_FONT_SIZE = 12;
 const MAX_FONT_SIZE = 28;
@@ -55,6 +56,11 @@ export default function Configurations() {
   const [autostartState, setAutostartState] = useState(false);
   const [isFlatpak, setIsFlatpak] = useState(false);
   const [closeToTray, setCloseToTrayState] = useState(getCloseToTray());
+  const [discoverEnabled, setDiscoverEnabled] = useState(false);
+
+  useEffect(() => {
+    getDiscoverConsent().then((c) => setDiscoverEnabled(c === "granted")).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const loadAutostartState = async () => {
@@ -204,6 +210,20 @@ export default function Configurations() {
               <Switch
                 isSelected={currentMarkAsReadOnHover}
                 onValueChange={handleSetMarkAsReadOnHover}
+                color="primary"
+              />
+            </div>
+
+            <div className="h-px bg-divider" />
+
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="font-medium">{t("behavior.discover")}</p>
+                <p className="text-xs text-foreground-400">{t("behavior.discoverDesc")}</p>
+              </div>
+              <Switch
+                isSelected={discoverEnabled}
+                onValueChange={(v) => { setDiscoverEnabled(v); setDiscoverConsent(v); }}
                 color="primary"
               />
             </div>

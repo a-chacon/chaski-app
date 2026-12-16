@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import FeedSite from "./FeedSite";
 import { FeedInterface } from "../interfaces";
 import { useAppContext } from "../AppContext";
+import { getDiscoverConsent, setDiscoverConsent } from "../helpers/discoverConsent";
 import {
   fetchDiscoverFeeds,
   DiscoverFeed,
@@ -48,6 +49,8 @@ function normalizeUrl(value: string): string {
 
 type ErrorKind = "offline" | "server" | null;
 
+
+
 export default function FeedFinder() {
   const { currentAccount } = useAppContext();
   const { t } = useTranslation(["discover", "feeds"]);
@@ -68,6 +71,27 @@ export default function FeedFinder() {
   const [urlFeeds, setUrlFeeds] = useState<FeedInterface[] | null>(null);
   const [isScraping, setIsScraping] = useState(false);
 
+  // null = still loading the saved setting
+  const [consent, setConsent] = useState<"unset" | "granted" | "declined" | null>(null);
+
+  useEffect(() => {
+    getDiscoverConsent()
+      .then(setConsent)
+      .catch(() => setConsent("unset"));
+  }, []);
+
+  const saveConsent = async (value: boolean) => {
+    setConsent(value ? "granted" : "declined");
+    if (!value) {
+      setFeeds([]);
+      setPagination(null);
+      setAvailableFilters(null);
+      setError(null);
+      setSelectedTags([]);
+      setSelectedLanguage("");
+    }
+    await setDiscoverConsent(value);
+  };
 
   const isUrlMode = looksLikeUrl(input);
   const searchQuery = looksLikeUrl(debouncedInput) ? "" : debouncedInput.trim();
@@ -83,10 +107,11 @@ export default function FeedFinder() {
   }, [input, currentAccount?.id]);
 
   useEffect(() => {
+    if (consent !== "granted") return;
     fetchDiscoverFeeds({ page: 1 })
       .then((data) => setAvailableFilters(data.metadata.filters))
       .catch((err) => setError(!navigator.onLine || err instanceof TypeError ? "offline" : "server"));
-  }, []);
+  }, [consent]);
 
   const loadFeeds = async (page: number, reset: boolean) => {
     if (reset) setIsLoading(true);
@@ -116,11 +141,12 @@ export default function FeedFinder() {
 
   // Re-run the directory search whenever its inputs change
   useEffect(() => {
+    if (consent !== "granted") return;
     setFeeds([]);
     setPagination(null);
     setCurrentPage(1);
     loadFeeds(1, true);
-  }, [searchQuery, selectedTags, selectedLanguage, hasSearch, currentAccount?.id]);
+  }, [searchQuery, selectedTags, selectedLanguage, hasSearch, currentAccount?.id, consent]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -163,6 +189,8 @@ export default function FeedFinder() {
   }
 
   const hasMore = pagination ? currentPage < pagination.last : false;
+  const needsConsent = consent === "unset" && !isUrlMode;
+  const linksOnly = consent === "declined";
 
   return (
     <div className="flex flex-col">
@@ -170,8 +198,8 @@ export default function FeedFinder() {
         <Input
           variant="bordered"
           size="lg"
-          placeholder={t("discover:searchPlaceholder")}
-          aria-label={t("discover:searchPlaceholder")}
+          placeholder={t(linksOnly ? "discover:linksOnlyPlaceholder" : "discover:searchPlaceholder")}
+          aria-label={t(linksOnly ? "discover:linksOnlyPlaceholder" : "discover:searchPlaceholder")}
           value={input}
           onValueChange={setInput}
           startContent={<RiSearchLine className="w-4 h-4 text-foreground-400 shrink-0" />}
@@ -201,8 +229,31 @@ export default function FeedFinder() {
         )}
       </form>
 
+      {needsConsent && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-400">
+          <span>{t("discover:consentDesc")}</span>
+          <span className="flex gap-1 shrink-0">
+            <Button variant="flat" size="sm" className="h-6 min-w-0 px-2 text-xs" onPress={() => saveConsent(true)}>
+              {t("discover:consentAccept")}
+            </Button>
+            <Button variant="light" size="sm" className="h-6 min-w-0 px-2 text-xs" onPress={() => saveConsent(false)}>
+              {t("discover:consentDecline")}
+            </Button>
+          </span>
+        </div>
+      )}
+
+      {linksOnly && !isUrlMode && (
+        <div className="flex flex-wrap items-center gap-x-3 text-xs text-foreground-400">
+          <span>{t("discover:linksOnlyHint")}</span>
+          <Button variant="light" size="sm" className="h-6 min-w-0 px-2 text-xs" onPress={() => saveConsent(true)}>
+            {t("discover:enableDirectory")}
+          </Button>
+        </div>
+      )}
+
       {/* Topics: shown by default and while searching */}
-      {!isUrlMode && availableFilters && availableFilters.tags.length > 0 && (
+      {!isUrlMode && consent === "granted" && availableFilters && availableFilters.tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5 items-center mb-5">
           <span className="text-xs text-foreground-400 uppercase tracking-wide font-semibold mr-1">
             {t("discover:topics")}
@@ -249,7 +300,7 @@ export default function FeedFinder() {
       )}
 
       {/* Directory search mode */}
-      {!isUrlMode && hasSearch && (
+      {!isUrlMode && consent === "granted" && hasSearch && (
         <>
           {error && (
             <div className="flex flex-col items-center gap-4 py-16 text-center">
@@ -314,7 +365,7 @@ export default function FeedFinder() {
       )}
 
       {/* Initial load failure with nothing to show yet */}
-      {!isUrlMode && !hasSearch && error && (
+      {!isUrlMode && consent === "granted" && !hasSearch && error && (
         <div className="flex flex-col items-center gap-3 py-12 text-center">
           <RiWifiOffLine className="w-10 h-10 text-foreground-300" />
           <p className="text-sm text-foreground-500 max-w-xs">

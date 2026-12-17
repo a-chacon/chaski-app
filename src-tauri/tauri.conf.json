@@ -18,12 +18,12 @@
     "resources": [],
     "createUpdaterArtifacts": true,
     "android": {
-      "versionCode": 9004
+      "versionCode": 10000
     }
   },
   "productName": "Chaski",
   "mainBinaryName": "chaski",
-  "version": "0.9.4",
+  "version": "0.10.0",
   "identifier": "com.chaski.app",
   "plugins": {
     "updater": {

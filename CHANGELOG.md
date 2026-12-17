@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.10.0 - 2026-12-16
+
+### Added
+
+- Setting to let the user decide whether to use the discovery API.
+- Auto refresh on startup.
+- Setting to show/hide read entries in the entries list.
+- Setting to choose between closing to tray or quitting.
+- More serif fonts, with font preview in settings.
+- Hook for swipe navigation (horizontal gestures).
+
+### Changed
+
+- URLs are sanitized and image resolving is improved.
+
+### Fixed
+
+- Removed animated ping because it caused high CPU consumption.
+- Sidebar is updated when entries are marked as read.
+- HTML is trimmed from title and description in Google Reader sync.
+
 ## 0.9.4 - 2026-11-27
 
 ### Fixed

@@ -1,0 +1,9 @@
+* Setting to let you decide whether to use the discovery API.
+* Setting to show or hide read entries in the entries list.
+* More serif fonts to choose from.
+* Swipe navigation with horizontal gestures.
+* Feeds are refreshed automatically on startup.
+* Sidebar now updates when entries are marked as read.
+* Removed the animated ping that caused high CPU usage.
+* HTML is trimmed from titles and descriptions in Google Reader sync.
+* URLs are sanitized and image resolving is improved.

@@ -33,6 +33,29 @@
   </provides>
 
   <releases>
+    <release version="0.10.0" date="2026-12-16">
+      <description>
+        <p>Added:</p>
+        <ul>
+          <li>Setting to let the user decide whether to use the discovery API.</li>
+          <li>Auto refresh on startup.</li>
+          <li>Setting to show/hide read entries in the entries list.</li>
+          <li>Setting to choose between closing to tray or quitting.</li>
+          <li>More serif fonts, with font preview in settings.</li>
+          <li>Hook for swipe navigation (horizontal gestures).</li>
+        </ul>
+        <p>Changed:</p>
+        <ul>
+          <li>URLs are sanitized and image resolving is improved.</li>
+        </ul>
+        <p>Fixed:</p>
+        <ul>
+          <li>Removed animated ping because it caused high CPU consumption.</li>
+          <li>Sidebar is updated when entries are marked as read.</li>
+          <li>HTML is trimmed from title and description in Google Reader sync.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.4" date="2026-11-27">
       <description>
         <p>Added:</p>
@@ -192,8 +215,8 @@
   </releases>
 
   <branding>
-    <color type="primary" scheme_preference="light">#d46312</color>
-    <color type="primary" scheme_preference="dark">#ee7d2b</color>
+    <color type="primary" scheme_preference="light">#F09860</color>
+    <color type="primary" scheme_preference="dark">#702F00</color>
   </branding>
 
   <content_rating type="oars-1.1"/>

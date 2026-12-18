@@ -9,8 +9,8 @@ import EntryActions from "../components/EntryActions";
 import ThumbnailOrMedia from "../components/ThumbnailOrMedia";
 import EntryShare from "../components/EntryShare";
 import EntryFontSettings from "../components/EntryFontSettings";
-import InfiniteScroll from "react-infinite-scroll-component";
-import { RiArrowDownLine, RiArrowLeftLine, RiDownloadCloud2Line } from "@remixicon/react";
+import { usePullActions } from "../hooks/usePullActions";
+import { RiArrowDownLine, RiArrowUpLine, RiArrowLeftLine, RiDownloadCloud2Line } from "@remixicon/react";
 import { Button, Spinner, Tooltip } from "@heroui/react";
 import { getEntry, scrapeEntry, updateEntryAsRead } from "../helpers/entriesData";
 import { useAppContext } from "../AppContext";
@@ -74,6 +74,22 @@ function Entry() {
   };
 
   const { history } = useRouter();
+
+
+  const pull = usePullActions({
+    scrollerId: "mainDiv",
+    disabled: !isMobile || isLoadingEntry,
+    onPullDown: handleScrapeEntry,
+    // Placeholder action: customize as needed (e.g. next entry)
+    onPullUp: () => history.back(),
+  });
+
+  useEffect(() => {
+    if (pull.up > 0) {
+      const el = document.getElementById("mainDiv");
+      if (el) el.scrollTop = el.scrollHeight;
+    }
+  }, [pull.up]);
 
 
 
@@ -174,34 +190,24 @@ function Entry() {
               <EntryShare entry={entry} buttonSize={buttonSize} iconSize={iconSize} />
             </div>
           </div>
-          <div className="px-4 md:px-0 mt-8 md:mt-0">
-            <InfiniteScroll
-              loader={
-                <div className="flex justify-center p-6">
-                  <Spinner color="default" />
-                </div>
-              }
-              dataLength={1}
-              next={() => { }}
-              hasMore={false}
-              scrollableTarget="mainDiv"
-              style={{ overflow: "visible" }}
-              pullDownToRefresh
-              refreshFunction={handleScrapeEntry}
-              pullDownToRefreshThreshold={80}
-              pullDownToRefreshContent={
-                <div className="flex md:hidden items-center justify-center gap-2 text-sm text-foreground-500">
-                  <RiArrowDownLine size={16} />
-                  {t("pullDownToFetchContent")}
-                </div>
-              }
-              releaseToRefreshContent={
-                <div className="flex md:hidden items-center justify-center gap-2 py-3 text-sm text-primary">
-                  <RiDownloadCloud2Line size={16} />
-                  {t("releaseToFetchContent")}
-                </div>
-              }
-            >
+          <div className="px-4 md:px-0">
+            <div>
+              <div
+                className="flex md:hidden items-center justify-center gap-2 text-sm overflow-hidden"
+                style={{ height: pull.down, transition: pull.down ? "none" : "height 0.2s" }}
+              >
+                {pull.down >= pull.threshold ? (
+                  <span className="flex items-center gap-2 text-primary">
+                    <RiDownloadCloud2Line size={16} />
+                    {t("releaseToFetchContent")}
+                  </span>
+                ) : pull.down > 20 ? (
+                  <span className="flex items-center gap-2 text-foreground-500">
+                    <RiArrowDownLine size={16} />
+                    {t("pullDownToFetchContent")}
+                  </span>
+                ) : null}
+              </div>
               <div className="flex flex-col justify-between w-full">
                 <Link
                   to="/feeds/$feedId"
@@ -239,7 +245,20 @@ function Entry() {
                   {parse(entry.content || "", parseOptions)}
                 </ErrorBoundary>
               </div>
-            </InfiniteScroll>
+              <div
+                className="flex md:hidden items-center justify-center gap-2 text-sm overflow-hidden"
+                style={{ height: pull.up, transition: pull.up ? "none" : "height 0.2s" }}
+              >
+                {pull.up > 20 && (
+                  <span className={`flex items-center gap-2 ${pull.up >= pull.threshold ? "text-primary" : "text-foreground-500"}`}>
+                    <RiArrowUpLine size={16} />
+                    {pull.up >= pull.threshold
+                      ? t("releaseToGoBack", { defaultValue: "Release to go back" })
+                      : t("pullUpToGoBack", { defaultValue: "Pull up to go back" })}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </MainSectionLayout>

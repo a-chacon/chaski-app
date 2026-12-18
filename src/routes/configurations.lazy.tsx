@@ -261,7 +261,7 @@ export default function Configurations() {
         </section>
 
         {/* ── Keyboard ── */}
-        {keyboardSupported && (
+        {keyboardSupported && !isMobilePlatform && (
           <section className="pb-10">
             <SectionTitle title={t("keyboard.title")} />
             <KeybindingsSettings />

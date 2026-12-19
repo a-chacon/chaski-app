@@ -5,6 +5,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { Button } from '@heroui/react';
 import { RiArrowRightSLine, RiArrowDownSLine } from "@remixicon/react";
 import { useAppContext } from '../../AppContext';
+import { useShowUnreadCount } from '../../helpers/unreadIndicator';
 
 interface FolderItemProps {
   account: AccountInterface;
@@ -16,6 +17,16 @@ interface FolderItemProps {
 
 const FolderItem: React.FC<FolderItemProps> = ({ account, folderName, feeds, isOpen, setIsOpen }) => {
   const folder = folderName;
+  const showCount = useShowUnreadCount();
+  const folderUnread = feeds.reduce((sum, feed) => sum + (feed.unread_count || 0), 0);
+  const renderUnread = (count: number) =>
+    showCount ? (
+      <span className="text-xs text-foreground-500 tabular-nums pr-1">{count}</span>
+    ) : (
+      <span className="relative flex items-center pr-1">
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-500"></span>
+      </span>
+    );
   const { isMobile, setSideBarOpen } = useAppContext();
 
   const { feedId: activeFeedId } = useParams({ strict: false }) as { feedId?: string };
@@ -58,11 +69,7 @@ const FolderItem: React.FC<FolderItemProps> = ({ account, folderName, feeds, isO
           onClick={handleLinkClick}
         >
           {folder}
-          {feeds.some((feed) => (feed.unread_count > 0)) && (
-            <span className="relative flex items-center pr-1">
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-500"></span>
-            </span>
-          )}
+          {folderUnread > 0 && renderUnread(folderUnread)}
         </Link>
 
       </div>
@@ -85,11 +92,7 @@ const FolderItem: React.FC<FolderItemProps> = ({ account, folderName, feeds, isO
               />
               <p className={`${textSize} leading-5`}>{feed.title}</p>
             </div>
-            {feed.unread_count > 0 && (
-              <span className="relative flex items-center pr-1">
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-500"></span>
-              </span>
-            )}
+            {feed.unread_count > 0 && renderUnread(feed.unread_count)}
           </Link>
         ))}
       </div>

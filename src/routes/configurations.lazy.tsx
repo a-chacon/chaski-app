@@ -18,6 +18,8 @@ import { fonts } from "../helpers/fonts";
 import { getCloseToTray, setCloseToTray } from "../helpers/closeBehavior";
 import { getDiscoverConsent, setDiscoverConsent } from "../helpers/discoverConsent";
 
+import { setShowUnreadCount, useShowUnreadCount } from "../helpers/unreadIndicator";
+
 const MIN_FONT_SIZE = 12;
 const MAX_FONT_SIZE = 28;
 
@@ -53,6 +55,7 @@ export default function Configurations() {
 
   const { supported: keyboardSupported } = useKeybindings();
 
+  const showUnreadCount = useShowUnreadCount();
   const [autostartState, setAutostartState] = useState(false);
   const [isFlatpak, setIsFlatpak] = useState(false);
   const [closeToTray, setCloseToTrayState] = useState(getCloseToTray());
@@ -210,6 +213,17 @@ export default function Configurations() {
               <Switch
                 isSelected={currentMarkAsReadOnHover}
                 onValueChange={handleSetMarkAsReadOnHover}
+                color="primary"
+              />
+            </div>
+
+            <div className="h-px bg-divider" />
+
+            <div className="flex items-center justify-between gap-4">
+              <p className="font-medium">{t("behavior.unreadIndicator")}</p>
+              <Switch
+                isSelected={showUnreadCount}
+                onValueChange={setShowUnreadCount}
                 color="primary"
               />
             </div>

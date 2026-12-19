@@ -22,6 +22,7 @@
   "behavior": {
     "title": "Behavior",
     "markAsRead": "Mark as Read when visible in feed.",
+    "unreadIndicator": "Show count of unread entries instead of a dot.",
     "discover": "Feed discovery",
     "discoverDesc": "Search Chaski's directory to find feeds. It sees your IP and searches.",
     "autostart": "Autostart Application",

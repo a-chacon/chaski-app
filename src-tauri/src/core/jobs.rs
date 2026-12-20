@@ -1,34 +1,46 @@
+use crate::core::common::remove_html_tags;
 use crate::entities::entries;
 use crate::entities::filters;
 use crate::entities::filters::FilterFilters;
-use crate::models::{Feed, NewEntry};
+use crate::models::{Entry, Feed};
 use crate::utils::notifications::notify_new_entries;
 use crate::utils::scrape::{scrape_entry_content, scrape_feed_entries};
 use chrono::Utc;
 
-pub async fn complete_entry(mut entry: NewEntry) -> NewEntry {
-    let result = scrape_entry_content(&entry.link).await;
+fn text_length(html: &Option<String>) -> usize {
+    remove_html_tags(html.clone())
+        .unwrap_or_default()
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .count()
+}
 
-    match result {
-        Ok(entry_page_data) => {
-            if let Some(title) = entry_page_data.title {
-                entry.title = Some(title);
-            }
-
-            if let Some(description) = entry_page_data.description {
-                entry.description = Some(description);
-            }
-
-            if let Some(content) = entry_page_data.content {
-                entry.content = Some(content);
-            }
+/// Fills the entry with the text of its web page. Returns false and leaves the entry as it was
+/// if the page can't be read or has less text than the entry already has.
+pub async fn complete_entry(entry: &mut Entry) -> bool {
+    let page = match scrape_entry_content(&entry.link).await {
+        Ok(page) => page,
+        Err(e) => {
+            log::warn!(target: "chaski:jobs", "Error scraping entry {}: {}", entry.id, e);
+            return false;
         }
-        Err(_e) => {
-            println!("Error scraping entry content");
-        }
+    };
+
+    let current_length = text_length(&entry.content).max(text_length(&entry.description));
+    if text_length(&page.content) < current_length.max(1) {
+        return false;
     }
 
-    entry
+    if text_length(&entry.title) == 0 {
+        entry.title = page.title;
+    }
+    if text_length(&entry.description) == 0 {
+        entry.description = page.description;
+    }
+    entry.content = page.content;
+    entry.full_content_at = Some(Utc::now().naive_utc());
+
+    true
 }
 
 pub async fn collect_feed_content(feed: &Feed, app_handle: tauri::AppHandle) {

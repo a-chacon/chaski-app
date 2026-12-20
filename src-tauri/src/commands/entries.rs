@@ -1,7 +1,7 @@
 use crate::core::common::remove_html_tags;
 use crate::core::jobs::complete_entry;
 use crate::entities::entries::EntriesFilters;
-use crate::models::{Entry, NewEntry};
+use crate::models::Entry;
 use crate::utils::sidebar::emit_sidebar_updated;
 use tauri::command;
 
@@ -34,29 +34,22 @@ pub async fn show_entry(entry_id: i32, app_handle: tauri::AppHandle) -> Result<S
     }
 }
 
-/// Scrapes the entry's web page and overwrites title/description/content with the scraped data.
-/// This is always a forced fetch — existing content is replaced.
+/// Downloads the entry's web page and saves its text. This is always a forced fetch.
+/// Fails, and keeps the existing content, if the page gives no text or less than there is.
 #[command]
 pub async fn scrape_entry(entry_id: i32, app_handle: tauri::AppHandle) -> Result<String, ()> {
     log::debug!(target: "chaski:commands","Command scrape_entry. entry_id: {entry_id:?}");
 
-    let mut result = crate::entities::entries::show(entry_id, app_handle.clone());
+    let mut entry = crate::entities::entries::show(entry_id, app_handle.clone())
+        .ok_or(())?
+        .entry;
 
-    if let Some(entry_with_feed) = result.as_mut() {
-        let completed_entry = complete_entry(NewEntry::from(&entry_with_feed.entry)).await;
-
-        entry_with_feed.entry.title = completed_entry.title;
-        entry_with_feed.entry.description = completed_entry.description;
-        entry_with_feed.entry.content = completed_entry.content;
-
-        if let Ok(updated) = crate::entities::entries::update(
-            entry_id,
-            entry_with_feed.entry.clone(),
-            app_handle.clone(),
-        ) {
-            entry_with_feed.entry = updated;
-        }
+    if !complete_entry(&mut entry).await {
+        return Err(());
     }
+    crate::entities::entries::update_text(entry, app_handle.clone()).map_err(|_| ())?;
+
+    let result = crate::entities::entries::show(entry_id, app_handle);
 
     match serde_json::to_string(&result) {
         Ok(json_string) => Ok(json_string),
@@ -81,6 +74,11 @@ pub async fn update_entry(
 ) -> Result<String, ()> {
     log::debug!(target: "chaski:commands","Command update_entry. entry_id: {entry_id:?} {entry:?}");
 
+    // Lists send no content, and an open entry may still hold the text of the feed.
+    if let Some(saved) = crate::entities::entries::show(entry_id, app_handle.clone()) {
+        entry.content = saved.entry.content;
+    }
+
     let has_content = entry
         .content
         .as_ref()
@@ -88,10 +86,7 @@ pub async fn update_entry(
         .unwrap_or(false);
 
     if entry.read_later == 1 && (!has_content || is_preview(&entry)) {
-        let completed_entry = complete_entry(NewEntry::from(&entry)).await;
-        entry.title = completed_entry.title;
-        entry.description = completed_entry.description;
-        entry.content = completed_entry.content;
+        complete_entry(&mut entry).await;
     }
 
     let result = match crate::entities::entries::update(entry_id, entry.clone(), app_handle.clone())

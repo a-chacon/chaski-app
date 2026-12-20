@@ -131,6 +131,14 @@ pub fn run() {
                     })
                     .icon(app.default_window_icon().unwrap().clone());
 
+                // macOS tints template icons to match the menu bar; they must be monochrome.
+                #[cfg(target_os = "macos")]
+                {
+                    tray_builder = tray_builder
+                        .icon(tauri::include_image!("icons/tray-macos.png"))
+                        .icon_as_template(true);
+                }
+
                 #[cfg(target_os = "linux")]
                 {
                     if let Ok(cache_dir) = app.path().app_cache_dir() {

@@ -123,6 +123,7 @@ export default function Configurations() {
               <div className="flex flex-col gap-4 max-w-xs">
                 <Select
                   variant="bordered"
+                  disallowEmptySelection
                   color="primary"
                   onChange={(e) => handleSetCurrentFont(e.target.value)}
                   selectedKeys={[currentFont]}
@@ -308,6 +309,7 @@ export default function Configurations() {
             <Select
               label={t("language.select")}
               variant="bordered"
+              disallowEmptySelection
               color="primary"
               onChange={(e) => handleSetCurrentLanguage(e.target.value)}
               selectedKeys={[currentLanguage]}

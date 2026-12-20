@@ -164,6 +164,7 @@ function LogsPage() {
             size="sm"
             className="w-44"
             selectedKeys={[filterLevel]}
+            disallowEmptySelection
             onChange={(e) => setFilterLevel(e.target.value as LogLevel)}
             aria-label="Filter by log level"
           >

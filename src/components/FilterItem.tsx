@@ -46,6 +46,7 @@ const FilterItem: React.FC<FilterItemProps> = ({
           value={filter.field}
           onChange={handleFieldChange}
           defaultSelectedKeys={[filter.field]}
+          disallowEmptySelection
           className="max-w-xs"
           size="sm"
           variant="underlined"
@@ -62,6 +63,7 @@ const FilterItem: React.FC<FilterItemProps> = ({
           className="max-w-xs"
           size="sm"
           defaultSelectedKeys={[filter.operator]}
+          disallowEmptySelection
           variant="underlined"
         >
           <SelectItem key="CONTAINS">{t('contains')}</SelectItem>
@@ -96,6 +98,7 @@ const FilterItem: React.FC<FilterItemProps> = ({
           <Select
             label={t('connector')}
             defaultSelectedKeys={[filter.logical_operator]}
+            disallowEmptySelection
             onChange={handleLogicalOperatorChange}
             className="w-24"
             size="sm"

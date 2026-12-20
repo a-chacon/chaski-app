@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from 'react-i18next';
 import i18n from "../../i18n";
 import { listen } from "@tauri-apps/api/event";
@@ -26,6 +27,9 @@ import { fonts } from "../../helpers/fonts";
 interface ApplicationProps {
   children: React.ReactNode;
 }
+
+type ThemeMode = "system" | "light" | "dark";
+const DEFAULT_THEME_COLOR = "orange";
 
 const OPML_IMPORT_PROGRESS_EVENT = "opml://import-progress";
 
@@ -59,7 +63,14 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
   const [entriesOrder, setEntriesOrder] = useState<"desc" | "asc">("desc");
   const [showReadEntries, setShowReadEntries] = useState<boolean>(true);
   const [showHiddenEntries, setShowHiddenEntries] = useState<boolean>(false);
-  const [currentTheme, setCurrentTheme] = useState<string>("AUTO");
+  const [themeColor, setThemeColor] = useState<string>(DEFAULT_THEME_COLOR);
+  const [themeMode, setThemeMode] = useState<ThemeMode>("system");
+  const [systemDark, setSystemDark] = useState<boolean>(
+    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
+  );
+  const appliedThemeRef = useRef<string | null>(null);
+  const resolvedMode = themeMode === "system" ? (systemDark ? "dark" : "light") : themeMode;
+  const currentTheme = `${themeColor}-${resolvedMode}`;
   const [isMobile, setIsMobile] = useState(false);
   const [configurations, setConfigurations] = useState<
     ConfigurationInterface[]
@@ -154,6 +165,40 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
       return false;
     }
   })();
+
+  // Desktop window that is neither maximized nor fullscreen: draw a margin + shadow
+  // so the frameless transparent window stays visible over similar backgrounds.
+  const [isWindowExpanded, setIsWindowExpanded] = useState(false);
+  const isFloatingWindow = isTauriApp && !isMobilePlatform && !isWindowExpanded;
+
+  useEffect(() => {
+    if (!isTauriApp || isMobilePlatform) return;
+    const appWindow = getCurrentWindow();
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+
+    const sync = async () => {
+      try {
+        const [maximized, fullscreen] = await Promise.all([
+          appWindow.isMaximized(),
+          appWindow.isFullscreen(),
+        ]);
+        if (!cancelled) setIsWindowExpanded(maximized || fullscreen);
+      } catch (error) {
+        console.error("Failed to read window state:", error);
+      }
+    };
+
+    sync();
+    appWindow.onResized(sync).then((fn) => {
+      if (cancelled) fn(); else unlisten = fn;
+    });
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [isTauriApp, isMobilePlatform]);
 
   const isMobileViewPort = () => {
     return window.innerWidth < 768
@@ -397,8 +442,20 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
 
   const getCurrentConfigTheme = async () => {
     const store = await load('settings.json', { autoSave: false });
-    const currentTheme = await store.get<{ value: string }>('theme');
-    handleSetCurrentTheme(currentTheme!.value);
+    const color = await store.get<{ value: string }>('theme-color');
+    const mode = await store.get<{ value: ThemeMode }>('theme-mode');
+
+    if (color && mode) {
+      setThemeColor(color.value);
+      setThemeMode(mode.value);
+      return;
+    }
+
+    // Migrate legacy `theme` value (e.g. "blue-dark") or fall back to defaults.
+    const legacy = await store.get<{ value: string }>('theme');
+    const match = legacy?.value?.match(/^(\w+)-(light|dark)$/);
+    setThemeColor(match ? match[1] : DEFAULT_THEME_COLOR);
+    setThemeMode(match ? (match[2] as ThemeMode) : "system");
   };
 
   useEffect(() => {
@@ -441,14 +498,32 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
     persistCurrentAccount();
   }, [currentAccount, persistedAccountIdLoaded]);
 
-  const handleSetCurrentTheme = async (newTheme: string) => {
+  const handleSetThemeColor = async (color: string) => {
+    setThemeColor(color);
     const store = await load('settings.json', { autoSave: true });
-    const currentTheme = await store.get<{ value: string }>('theme');
-    await store.set('theme', { value: newTheme });
-
-    setThemeClasses(newTheme, currentTheme!.value);
-    setCurrentTheme(newTheme);
+    await store.set('theme-color', { value: color });
+    await store.set('theme-mode', { value: themeMode });
   };
+
+  const handleSetThemeMode = async (mode: ThemeMode) => {
+    setThemeMode(mode);
+    const store = await load('settings.json', { autoSave: true });
+    await store.set('theme-mode', { value: mode });
+    await store.set('theme-color', { value: themeColor });
+  };
+
+  // Track OS color scheme changes (works in desktop webviews and Android WebView).
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    setSystemDark(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    setThemeClasses(currentTheme);
+  }, [currentTheme]);
 
   // Converts a HeroUI HSL CSS variable value like "0 0% 100%" to "#rrggbb"
   const hslCssVarToHex = (hsl: string): string => {
@@ -462,16 +537,16 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
     return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
   };
 
-  const setThemeClasses = (newTheme: string, oldTheme: string) => {
-    document.body.classList.remove(oldTheme);
+  const setThemeClasses = (newTheme: string) => {
+    if (appliedThemeRef.current) {
+      document.body.classList.remove(appliedThemeRef.current);
+    }
     document.body.classList.add(newTheme);
+    appliedThemeRef.current = newTheme;
 
     const androidBridge = (window as any).AndroidThemeBridge;
     if (androidBridge) {
-      const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark =
-        newTheme.endsWith('-dark') ||
-        (newTheme === 'AUTO' && systemDark);
+      const isDark = newTheme.endsWith('-dark');
       // Read the background color HeroUI already injected as a CSS variable
       // and convert to hex so Android Color.parseColor() can handle it
       const hsl = getComputedStyle(document.body).getPropertyValue('--heroui-background').trim();
@@ -494,7 +569,10 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
         showHiddenEntries,
         handleSetShowHiddenEntries,
         currentTheme,
-        handleSetCurrentTheme,
+        themeColor,
+        themeMode,
+        handleSetThemeColor,
+        handleSetThemeMode,
         isMobile,
         isMobilePlatform,
         configurations,
@@ -520,116 +598,116 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
       <NotificationProvider>
         <KeyboardProvider>
           <UpdaterBootstrap isMobilePlatform={isMobilePlatform} />
-          <div className="h-dvh">
-            <div className="relative h-full rounded-2xl bg-background overflow-hidden flex flex-col shadow-xl">
-              {isTauriApp && <WindowResizeHandles />}
-              {isTauriApp && <WindowTitlebar />}
+            <div className={`relative h-dvh ${isFloatingWindow ? "p-3" : ""}`}>
+                {isTauriApp && <WindowResizeHandles />}
+                <div className={`relative h-full bg-background overflow-hidden flex flex-col ${isFloatingWindow ? "rounded-xl shadow-[0_2px_10px_rgba(0,0,0,0.35)]" : isTauriApp && !isMobilePlatform ? "" : "rounded-2xl"}`} >
+                {isTauriApp && <WindowTitlebar />}
 
-              <div className="relative min-h-0 flex-1 flex gap-2">
-                {!sideBarOpen && !isMobile && (
-                  <>
-                    <div
-                      className="absolute left-0 top-0 bottom-0 z-40 w-3"
-                      aria-hidden="true"
-                      onMouseEnter={() => setIsSidebarHoverVisible(true)}
-                    />
+                <div className="relative min-h-0 flex-1 flex gap-2">
+                  {!sideBarOpen && !isMobile && (
+                    <>
+                      <div
+                        className="absolute left-0 top-0 bottom-0 z-40 w-3"
+                        aria-hidden="true"
+                        onMouseEnter={() => setIsSidebarHoverVisible(true)}
+                      />
 
-                    <div
-                      className={`absolute left-0 top-0 bottom-0 z-50 h-full w-72 max-w-[85vw] shadow-xl transition-all duration-200 ease-out ${isSidebarHoverVisible
-                        ? "translate-x-0 opacity-100 pointer-events-auto"
-                        : "-translate-x-full opacity-0 pointer-events-none"
-                        }`}
-                      onMouseEnter={() => setIsSidebarHoverVisible(true)}
-                      onMouseLeave={() => setIsSidebarHoverVisible(false)}
-                    >
+                      <div
+                        className={`absolute left-0 top-0 bottom-0 z-50 h-full w-72 max-w-[85vw] shadow-xl transition-all duration-200 ease-out ${isSidebarHoverVisible
+                          ? "translate-x-0 opacity-100 pointer-events-auto"
+                          : "-translate-x-full opacity-0 pointer-events-none"
+                          }`}
+                        onMouseEnter={() => setIsSidebarHoverVisible(true)}
+                        onMouseLeave={() => setIsSidebarHoverVisible(false)}
+                      >
+                        <SideBar />
+                      </div>
+                    </>
+                  )}
+
+                  {sideBarOpen && !isMobile && (
+                    <div className="relative h-full w-full md:w-3/5 lg:w-2/5 xl:w-1/5 transition-all duration-200 ease-out">
                       <SideBar />
                     </div>
-                  </>
-                )}
+                  )}
 
-                {sideBarOpen && !isMobile && (
-                  <div className="relative h-full w-full md:w-3/5 lg:w-2/5 xl:w-1/5 transition-all duration-200 ease-out">
-                    <SideBar />
-                  </div>
-                )}
+                  {sideBarOpen && isMobile && (
+                    <>
+                      {/* Dark backdrop — tap to close */}
+                      <div
+                        className="absolute inset-0 z-40 bg-black/50 transition-opacity duration-200"
+                        onClick={() => setSideBarOpen(false)}
+                      />
+                      {/* Sidebar panel — 80% wide, slides in from left */}
+                      <div className="absolute left-0 top-0 bottom-0 z-50 h-full w-[80%] shadow-2xl transition-transform duration-200 ease-out">
+                        <SideBar />
+                      </div>
+                    </>
+                  )}
 
-                {sideBarOpen && isMobile && (
-                  <>
-                    {/* Dark backdrop — tap to close */}
-                    <div
-                      className="absolute inset-0 z-40 bg-black/50 transition-opacity duration-200"
-                      onClick={() => setSideBarOpen(false)}
-                    />
-                    {/* Sidebar panel — 80% wide, slides in from left */}
-                    <div className="absolute left-0 top-0 bottom-0 z-50 h-full w-[80%] shadow-2xl transition-transform duration-200 ease-out">
-                      <SideBar />
+                  {children}
+                  {showOpmlImportAlert && (
+                    <div className="fixed bottom-4 left-4 z-50 max-w-lg">
+                      <Alert
+                        color={isOpmlImportRunning ? "primary" : (opmlImportProgress.errors > 0 ? "warning" : "success")}
+                        description={`${isOpmlImportRunning ? t('alerts:opml.running') : t('alerts:opml.finished')}\n${t('alerts:opml.stats', { detected: opmlImportProgress.detected, processed: opmlImportProgress.processed, added: opmlImportProgress.added, errors: opmlImportProgress.errors })}`}
+                        endContent={
+                          !isOpmlImportRunning ? (
+                            <Button
+                              color="default"
+                              size="sm"
+                              variant="flat"
+                              onPress={() => setShowOpmlImportAlert(false)}
+                            >
+                              {t('common:close')}
+                            </Button>
+                          ) : null
+                        }
+                        title={isOpmlImportRunning ? t('alerts:opml.importingTitle') : t('alerts:opml.completedTitle')}
+                        variant="faded"
+                      />
                     </div>
-                  </>
-                )}
-
-                {children}
-                {showOpmlImportAlert && (
-                  <div className="fixed bottom-4 left-4 z-50 max-w-lg">
-                    <Alert
-                      color={isOpmlImportRunning ? "primary" : (opmlImportProgress.errors > 0 ? "warning" : "success")}
-                      description={`${isOpmlImportRunning ? t('alerts:opml.running') : t('alerts:opml.finished')}\n${t('alerts:opml.stats', { detected: opmlImportProgress.detected, processed: opmlImportProgress.processed, added: opmlImportProgress.added, errors: opmlImportProgress.errors })}`}
-                      endContent={
-                        !isOpmlImportRunning ? (
-                          <Button
-                            color="default"
-                            size="sm"
-                            variant="flat"
-                            onPress={() => setShowOpmlImportAlert(false)}
-                          >
-                            {t('common:close')}
-                          </Button>
-                        ) : null
-                      }
-                      title={isOpmlImportRunning ? t('alerts:opml.importingTitle') : t('alerts:opml.completedTitle')}
-                      variant="faded"
-                    />
-                  </div>
-                )}
-                {showFeedbackAlert && (
-                  <div className="fixed bottom-4 right-4 z-50">
-                    <Alert
-                      color="warning"
-                      description={t('alerts:feedback.body')}
-                      endContent={
-                        <div className="flex gap-2">
-                          <Button
-                            color="warning"
-                            size="sm"
-                            variant="flat"
-                            onPress={() => {
-                              feedbackModalState.onOpen();
-                              setShowFeedbackAlert(false);
-                            }}
-                          >
-                            {t('alerts:feedback.give')}
-                          </Button>
-                          <Button
-                            color="default"
-                            size="sm"
-                            variant="flat"
-                            onPress={() => setShowFeedbackAlert(false)}
-                          >
-                            {t('common:close')}
-                          </Button>
-                        </div>
-                      }
-                      title={t('alerts:feedback.title')}
-                      variant="faded"
-                    />
-                  </div>
-                )}
-                <FeedbackModal
-                  isOpen={feedbackModalState.isOpen}
-                  onOpenChange={feedbackModalState.onOpenChange}
-                />
+                  )}
+                  {showFeedbackAlert && (
+                    <div className="fixed bottom-4 right-4 z-50">
+                      <Alert
+                        color="warning"
+                        description={t('alerts:feedback.body')}
+                        endContent={
+                          <div className="flex gap-2">
+                            <Button
+                              color="warning"
+                              size="sm"
+                              variant="flat"
+                              onPress={() => {
+                                feedbackModalState.onOpen();
+                                setShowFeedbackAlert(false);
+                              }}
+                            >
+                              {t('alerts:feedback.give')}
+                            </Button>
+                            <Button
+                              color="default"
+                              size="sm"
+                              variant="flat"
+                              onPress={() => setShowFeedbackAlert(false)}
+                            >
+                              {t('common:close')}
+                            </Button>
+                          </div>
+                        }
+                        title={t('alerts:feedback.title')}
+                        variant="faded"
+                      />
+                    </div>
+                  )}
+                  <FeedbackModal
+                    isOpen={feedbackModalState.isOpen}
+                    onOpenChange={feedbackModalState.onOpenChange}
+                  />
+                </div>
               </div>
             </div>
-          </div>
         </KeyboardProvider>
       </NotificationProvider>
     </AppContext.Provider>

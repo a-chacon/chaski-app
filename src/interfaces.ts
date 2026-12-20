@@ -90,7 +90,10 @@ export interface AppContextInterface {
   showHiddenEntries: boolean;
   handleSetShowHiddenEntries: (show: boolean) => void;
   currentTheme: string;
-  handleSetCurrentTheme: (theme: string) => void;
+  themeColor: string;
+  themeMode: "system" | "light" | "dark";
+  handleSetThemeColor: (color: string) => void;
+  handleSetThemeMode: (mode: "system" | "light" | "dark") => void;
   currentFont: string;
   handleSetCurrentFont: (font: string) => void;
   currentFontSize: number;

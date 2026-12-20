@@ -282,7 +282,8 @@ async fn autodiscover_feeds(
 }
 
 pub async fn scrape_feed_entries(feed: &Feed) -> Result<Vec<NewEntry>, ()> {
-    let client = create_async_client().unwrap();
+    let client = create_async_client()
+        .map_err(|e| log::error!("Error creating client for feed {}: {}", feed.link, e))?;
     let feed_response = match client.get(&feed.link).send().await {
         Ok(response) => response,
         Err(e) => {
@@ -293,7 +294,10 @@ pub async fn scrape_feed_entries(feed: &Feed) -> Result<Vec<NewEntry>, ()> {
     let mut new_entries = Vec::new();
 
     if feed_response.status().is_success() {
-        let feed_body_bytes = feed_response.bytes().await.unwrap();
+        let feed_body_bytes = feed_response
+            .bytes()
+            .await
+            .map_err(|e| log::error!("Error reading feed {}: {}", feed.link, e))?;
         let feed_body_str = String::from_utf8_lossy(&feed_body_bytes);
 
         let cursor = Cursor::new(feed_body_bytes.to_vec());
@@ -301,13 +305,15 @@ pub async fn scrape_feed_entries(feed: &Feed) -> Result<Vec<NewEntry>, ()> {
         // TODO: I already detect and save if it is rss or feed
 
         if feed_body_str.contains("<rss") {
-            let channel = Channel::read_from(cursor).unwrap();
+            let channel = Channel::read_from(cursor)
+                .map_err(|e| log::error!("Error parsing feed {}: {}", feed.link, e))?;
 
             for item in channel.items {
                 new_entries.push(NewEntry::from_feed_and_item(feed, item));
             }
         } else if feed_body_str.contains("<feed") {
-            let atom_syndication_feed = atom_syndication::Feed::read_from(cursor).unwrap();
+            let atom_syndication_feed = atom_syndication::Feed::read_from(cursor)
+                .map_err(|e| log::error!("Error parsing feed {}: {}", feed.link, e))?;
 
             new_entries.extend(
                 atom_syndication_feed

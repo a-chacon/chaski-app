@@ -5,7 +5,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 
 import { routeTree } from "./routeTree.gen";
 
-const router = createRouter({ routeTree, scrollRestoration: true });
+const router = createRouter({ routeTree, scrollRestoration: true, scrollToTopSelectors: ["#mainDiv"] });
 
 declare module "@tanstack/react-router" {
   interface Register {

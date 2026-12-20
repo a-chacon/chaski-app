@@ -33,6 +33,7 @@
     "discoverDesc": "Search Chaski's directory to find feeds. It sees your IP and searches.",
     "autostart": "Autostart Application",
     "autostartFlatpak": "Autostart Application (not available in Flatpak)",
+    "startMinimized": "Start minimized to the tray when autostarted.",
     "closeToTray": "Closing the window keeps the app running in the tray."
   },
   "entries": {

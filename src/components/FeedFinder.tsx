@@ -223,7 +223,7 @@ export default function FeedFinder() {
           </Select>
         )}
         {isUrlMode && (
-          <Button color="primary" variant="flat" size="lg" isLoading={isScraping} >
+          <Button type="submit" color="primary" variant="flat" size="lg" isLoading={isScraping} >
             {t("discover:findFeeds")}
           </Button>
         )}

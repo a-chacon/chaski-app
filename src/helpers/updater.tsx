@@ -1,48 +1,85 @@
-import { check } from '@tauri-apps/plugin-updater';
+import { check, type Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { platform } from '@tauri-apps/plugin-os';
+import { ask, message } from '@tauri-apps/plugin-dialog';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import i18n from '../i18n';
 
+const RELEASES_URL = "https://github.com/a-chacon/chaski-app/releases/latest";
+const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
-const updater = async (addNotification: (title: string, message: string, type: "default" | "primary" | "secondary" | "success" | "warning" | "danger", duration?: number) => void) => {
+let lastCheck = 0;
+let running = false;
+/** Version the user already answered the prompt for; not offered again until the next launch. */
+let answeredVersion: string | null = null;
 
-  async function get_env(name: string) {
-    return await invoke<string>("get_env", { name });
-  }
+/** Linux packages other than the AppImage are updated by the user, not by the app. */
+const needsManualUpdate = async () =>
+  platform() === 'linux' && (await invoke<string>("get_env", { name: "APPIMAGE" })) === '';
 
-  const flatpak = await invoke<boolean>("is_flatpak");
-  if (flatpak) {
-    return;
-  }
+const offerUpdate = async (update: Update) => {
+  const t = i18n.getFixedT(null, 'alerts');
+  const versions = { version: update.version, current: update.currentVersion };
+  const title = t('update.title');
 
-  const currentPlatform = platform();
-  const appimage = await get_env("APPIMAGE");
+  const manual = await needsManualUpdate();
+  const accepted = await ask(t(manual ? 'update.manual' : 'update.available', versions), {
+    title,
+    kind: 'info',
+    okLabel: t(manual ? 'update.openReleases' : 'update.download'),
+    cancelLabel: t('update.later'),
+  });
+  answeredVersion = update.version;
+  if (!accepted) return;
+  if (manual) return openUrl(RELEASES_URL);
 
-  const update = await check();
+  // From here on the user asked for the update, so a failure has to be reported.
+  try {
+    await update.download();
 
-  if (update) {
-    if (currentPlatform === 'linux' && appimage === '') {
-      addNotification(
-        "Update Available",
-        `Version ${update.version} is available! Please download and install the new version manually from: https://github.com/a-chacon/chaski-app/releases/latest`,
-        'warning',
-        10000
-      );
-      return;
-    }
+    const restart = await ask(t('update.ready', versions), {
+      title,
+      kind: 'info',
+      okLabel: t('update.restart'),
+      cancelLabel: t('update.later'),
+    });
+    if (!restart) return;
 
-    addNotification("Found Update", 'A new version of Chaski was found! It will be downloaded and installed.', 'success');
-    console.log(
-      `found update ${update.version} from ${update.date} with notes ${update.body}`
-    );
-
-    await update.downloadAndInstall();
-    addNotification("Successfully updated", "Your app has been successfully updated to the latest version. We're now reloading the app to apply the changes.", 'success');
+    // On Windows the app exits here and the installer starts it again.
+    await update.install();
     await relaunch();
-  } else {
-    addNotification("No updates", "No updates for the moment.", 'secondary');
+  } catch (error) {
+    await message(t('update.failed', { error: String(error) }), { title, kind: 'error' });
   }
 };
 
-export default updater;
+/** Checks for a new version at most once per interval. Silent unless there is one. */
+const checkForUpdates = async () => {
+  if (running || Date.now() - lastCheck < CHECK_INTERVAL_MS) return;
+  running = true;
 
+  try {
+    // The prompt would bring a window hidden in the tray back up: wait until the user opens it.
+    if (!(await getCurrentWindow().isVisible())) return;
+    lastCheck = Date.now();
+
+    if (await invoke<boolean>("is_flatpak")) return;
+
+    const update = await check();
+    if (!update) return;
+    try {
+      if (update.version !== answeredVersion) await offerUpdate(update);
+    } finally {
+      // Frees the downloaded package, which stays in memory otherwise.
+      await update.close();
+    }
+  } catch (error) {
+    console.error("Update check failed:", error);
+  } finally {
+    running = false;
+  }
+};
+
+export default checkForUpdates;

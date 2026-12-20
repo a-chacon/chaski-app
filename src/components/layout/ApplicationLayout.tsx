@@ -335,6 +335,15 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
     getCurrentConfigMarkAsReadOnHover();
   }, [configurations]);
 
+  // Native dialogs use the window appearance, not the CSS theme.
+  // null lets the window follow the system again.
+  useEffect(() => {
+    if (!isTauriApp || isMobilePlatform) return;
+    getCurrentWindow()
+      .setTheme(themeMode === "system" ? null : themeMode)
+      .catch(console.error);
+  }, [themeMode, isTauriApp, isMobilePlatform]);
+
   useEffect(() => {
     if (sideBarOpen) {
       setIsSidebarHoverVisible(false);

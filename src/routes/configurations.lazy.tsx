@@ -217,6 +217,7 @@ export default function Configurations() {
                 isSelected={currentMarkAsReadOnHover}
                 onValueChange={handleSetMarkAsReadOnHover}
                 color="primary"
+                aria-label={t("behavior.markAsRead")}
               />
             </div>
 
@@ -228,6 +229,7 @@ export default function Configurations() {
                 isSelected={showUnreadCount}
                 onValueChange={setShowUnreadCount}
                 color="primary"
+                aria-label={t("behavior.unreadIndicator")}
               />
             </div>
 
@@ -242,6 +244,7 @@ export default function Configurations() {
                 isSelected={discoverEnabled}
                 onValueChange={(v) => { setDiscoverEnabled(v); setDiscoverConsent(v); }}
                 color="primary"
+                aria-label={t("behavior.discover")}
               />
             </div>
 
@@ -260,6 +263,7 @@ export default function Configurations() {
                     onValueChange={handleAutostartChange}
                     isDisabled={isFlatpak}
                     color="primary"
+                    aria-label={isFlatpak ? t('behavior.autostartFlatpak') : t('behavior.autostart')}
                   />
                 </div>
 
@@ -286,6 +290,7 @@ export default function Configurations() {
                     isSelected={closeToTray}
                     onValueChange={(v) => { setCloseToTray(v); setCloseToTrayState(v); }}
                     color="primary"
+                    aria-label={t('behavior.closeToTray')}
                   />
                 </div>
               </>)}

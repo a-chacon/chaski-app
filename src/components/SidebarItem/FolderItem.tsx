@@ -53,6 +53,8 @@ const FolderItem: React.FC<FolderItemProps> = ({ account, folderName, feeds, isO
           variant="light"
           onPress={toggleFolder}
           data-nav-item
+          aria-label={folder}
+          aria-expanded={isOpen}
           className={`rounded-md ${btnSize}`}
         >
           {isOpen

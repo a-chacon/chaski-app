@@ -43,6 +43,9 @@ const FeedSiteEditModal: React.FC<FeedSiteEditModalProps> = ({
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     feed.notifications_enabled == 1,
   );
+  const [fetchFullContent, setFetchFullContent] = useState(
+    feed.fetch_full_content == 1,
+  );
 
 
   const onSave = async () => {
@@ -52,6 +55,7 @@ const FeedSiteEditModal: React.FC<FeedSiteEditModalProps> = ({
     feed.history_limit = historyLimit;
     feed.update_interval_minutes = updateIntervalMinutes;
     feed.notifications_enabled = notificationsEnabled ? 1 : 0;
+    feed.fetch_full_content = fetchFullContent ? 1 : 0;
     feed.default_entry_type = "entry";
     let response = await updateFeed(feed);
     if (response.success) {
@@ -128,6 +132,13 @@ const FeedSiteEditModal: React.FC<FeedSiteEditModalProps> = ({
                 onValueChange={setNotificationsEnabled}
               >
                 {t('feeds:notificationsEnabled')}
+              </Switch>
+              <Switch
+                color="primary"
+                isSelected={fetchFullContent}
+                onValueChange={setFetchFullContent}
+              >
+                {t('feeds:fetchFullContent')}
               </Switch>
 
             </ModalBody>

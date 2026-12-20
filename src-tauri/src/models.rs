@@ -73,6 +73,7 @@ pub struct Feed {
     pub account_id: Option<i32>,
     pub external_id: Option<String>,
     pub default_entry_type: String,
+    pub fetch_full_content: i32,
 }
 
 #[derive(QueryableByName, Queryable, Debug, Serialize)]
@@ -141,6 +142,8 @@ pub struct Entry {
     pub entry_type: String,
     pub media_content_url: Option<String>,
     pub media_content_type: Option<String>,
+    /// When the text was downloaded from the website, if it was.
+    pub full_content_at: Option<NaiveDateTime>,
 }
 
 #[derive(Insertable, Debug, Clone, Serialize)]
@@ -342,28 +345,6 @@ impl From<&atom_syndication::Feed> for NewFeed {
             account_id: None,
             external_id: None,
             default_entry_type: String::from("entry"),
-        }
-    }
-}
-
-impl From<&Entry> for NewEntry {
-    fn from(entry: &Entry) -> Self {
-        NewEntry {
-            title: entry.title.clone(),
-            link: entry.link.clone(),
-            thumbnail: entry.thumbnail.clone(),
-            pub_date: entry.pub_date,
-            description: entry.description.clone(),
-            content: entry.content.clone(),
-            read_later: entry.read_later,
-            read: entry.read,
-            hide: entry.hide,
-            author: entry.author.clone(),
-            feed_id: entry.feed_id,
-            external_id: entry.external_id.clone(),
-            entry_type: entry.entry_type.clone(),
-            media_content_url: entry.media_content_url.clone(),
-            media_content_type: entry.media_content_type.clone(),
         }
     }
 }

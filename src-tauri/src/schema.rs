@@ -54,6 +54,7 @@ diesel::table! {
         entry_type -> Text,
         media_content_url -> Nullable<Text>,
         media_content_type -> Nullable<Text>,
+        full_content_at -> Nullable<Timestamp>,
     }
 }
 
@@ -87,6 +88,7 @@ diesel::table! {
         account_id -> Nullable<Integer>,
         external_id -> Nullable<Text>,
         default_entry_type -> Text,
+        fetch_full_content -> Integer,
     }
 }
 

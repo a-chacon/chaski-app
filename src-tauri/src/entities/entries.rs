@@ -123,6 +123,22 @@ pub fn update(entry_id: i32, entry: Entry, app_handle: tauri::AppHandle) -> Resu
     })
 }
 
+/// Saves only the text, so that an entry marked as read or unread meanwhile stays that way.
+pub fn update_text(entry: Entry, app_handle: tauri::AppHandle) -> Result<usize, String> {
+    let conn = &mut establish_connection(&app_handle);
+
+    crate::db::with_retry(|| {
+        diesel::update(entries.find(entry.id))
+            .set((
+                entries::title.eq(&entry.title),
+                entries::description.eq(&entry.description),
+                content.eq(&entry.content),
+                full_content_at.eq(entry.full_content_at),
+            ))
+            .execute(conn)
+    })
+}
+
 pub fn update_all_as_read(account_id_eq: i32, app_handle: tauri::AppHandle) {
     let conn = &mut establish_connection(&app_handle);
 

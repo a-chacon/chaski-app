@@ -40,11 +40,26 @@ use tauri::{
 };
 use tauri_plugin_store::StoreExt;
 
+/// Passed by the login item, to tell an automatic start from one by the user.
+#[cfg(desktop)]
+const AUTOSTART_ARG: &str = "--autostart";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let ctx = tauri::generate_context!();
+    #[cfg_attr(mobile, allow(unused_mut))]
+    let mut ctx = tauri::generate_context!();
     #[cfg(desktop)]
     let is_flatpak = is_flatpak_sandbox();
+    // Without a tray, as in Flatpak, a hidden window would be out of reach.
+    #[cfg(desktop)]
+    let autostarted = !is_flatpak && std::env::args_os().any(|arg| arg == AUTOSTART_ARG);
+    #[cfg(desktop)]
+    if autostarted {
+        // The windows are created before `setup` runs, so hiding them there could make them flash.
+        for window in &mut ctx.config_mut().app.windows {
+            window.visible = false;
+        }
+    }
     #[cfg(not(desktop))]
     let _is_flatpak = false;
 
@@ -93,7 +108,7 @@ pub fn run() {
                 let b = b.plugin(tauri_plugin_updater::Builder::new().build());
                 let b = b.plugin(tauri_plugin_autostart::init(
                     tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-                    None,
+                    Some(vec![AUTOSTART_ARG]),
                 ));
                 b
             } else {
@@ -143,6 +158,15 @@ pub fn run() {
 
             db::init(app.handle());
             configure_default_app_settings(app);
+            #[cfg(desktop)]
+            if autostarted
+                && app.store("settings.json")?.get("start-minimized")
+                    != Some(json!({ "value": true }))
+            {
+                if let Some(window) = app.get_webview_window("main") {
+                    window.show()?;
+                }
+            }
             let handler_clone_for_feeds = app.handle().clone();
             feeds::spawn_feeds_update_loop(handler_clone_for_feeds);
 

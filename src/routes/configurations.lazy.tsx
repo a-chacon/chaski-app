@@ -16,6 +16,7 @@ import { useKeybindings } from "../keyboard/KeyboardProvider";
 import ContentWidthControl from "../components/ContentWidthControl";
 import { fonts } from "../helpers/fonts";
 import { getCloseToTray, setCloseToTray } from "../helpers/closeBehavior";
+import { getStartMinimized, setStartMinimized } from "../helpers/startMinimized";
 import { getDiscoverConsent, setDiscoverConsent } from "../helpers/discoverConsent";
 
 import { setShowUnreadCount, useShowUnreadCount } from "../helpers/unreadIndicator";
@@ -57,6 +58,7 @@ export default function Configurations() {
 
   const showUnreadCount = useShowUnreadCount();
   const [autostartState, setAutostartState] = useState(false);
+  const [startMinimized, setStartMinimizedState] = useState(false);
   const [isFlatpak, setIsFlatpak] = useState(false);
   const [closeToTray, setCloseToTrayState] = useState(getCloseToTray());
   const [discoverEnabled, setDiscoverEnabled] = useState(false);
@@ -72,6 +74,7 @@ export default function Configurations() {
       setIsFlatpak(flatpak);
       if (!flatpak) {
         isEnabled().then((state) => setAutostartState(state));
+        getStartMinimized().then(setStartMinimizedState);
       }
     };
     loadAutostartState();
@@ -259,6 +262,21 @@ export default function Configurations() {
                     color="primary"
                   />
                 </div>
+
+                {!isFlatpak && (
+                  <div className="flex items-center justify-between">
+                    <p className={`font-medium ${autostartState ? "" : "text-foreground-400"}`}>
+                      {t('behavior.startMinimized')}
+                    </p>
+                    <Switch
+                      aria-label={t('behavior.startMinimized')}
+                      isSelected={startMinimized}
+                      onValueChange={(v) => { setStartMinimized(v); setStartMinimizedState(v); }}
+                      isDisabled={!autostartState}
+                      color="primary"
+                    />
+                  </div>
+                )}
 
                 <div className="h-px bg-divider" />
 

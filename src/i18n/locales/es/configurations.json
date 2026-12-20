@@ -27,6 +27,7 @@
     "discoverDesc": "Busca fuentes en el directorio de Chaski. Ve tu IP y tus búsquedas.",
     "autostart": "Iniciar automáticamente la aplicación",
     "autostartFlatpak": "Iniciar automáticamente (no disponible en Flatpak)",
+    "startMinimized": "Iniciar minimizada en la bandeja al arrancar automáticamente.",
     "closeToTray": "Al cerrar la ventana, la aplicación sigue en la bandeja."
   },
   "entries": {

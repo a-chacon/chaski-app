@@ -113,7 +113,7 @@ fn root_tag(body: &str) -> Option<&str> {
 }
 
 fn is_feed_body(body: &str) -> bool {
-    matches!(root_tag(body), Some("rss" | "feed"))
+    matches!(root_tag(body), Some("rss" | "rdf:RDF" | "feed"))
 }
 
 fn sort_newest_first(entries: &mut [NewEntry]) {
@@ -132,7 +132,7 @@ async fn parse_feed(
     let body = String::from_utf8_lossy(body_bytes);
 
     let mut scraped = match root_tag(&body) {
-        Some("rss") => ScrapedFeed::from_rss(Channel::read_from(body_bytes)?, link),
+        Some("rss" | "rdf:RDF") => ScrapedFeed::from_rss(Channel::read_from(body_bytes)?, link),
         Some("feed") => {
             ScrapedFeed::from_atom(atom_syndication::Feed::read_from(body_bytes)?, link)
         }
@@ -189,8 +189,9 @@ fn parse_html_for_feeds(body: &str) -> Vec<String> {
             .attr("type")
             .unwrap_or("")
             .to_ascii_lowercase();
-        let is_feed_type =
-            link_type.contains("application/rss+xml") || link_type.contains("application/atom+xml");
+        let is_feed_type = link_type.contains("application/rss+xml")
+            || link_type.contains("application/rdf+xml")
+            || link_type.contains("application/atom+xml");
 
         if is_feed_type {
             if let Some(href) = element.value().attr("href") {
@@ -376,7 +377,7 @@ pub async fn scrape_feed_entries(feed: &Feed) -> Result<Vec<NewEntry>, ()> {
 
         // TODO: I already detect and save if it is rss or feed
 
-        if feed_body_str.contains("<rss") {
+        if matches!(root_tag(&feed_body_str), Some("rss" | "rdf:RDF")) {
             let channel = Channel::read_from(cursor)
                 .map_err(|e| log::error!("Error parsing feed {}: {}", feed.link, e))?;
 
@@ -496,5 +497,34 @@ mod tests {
         ));
         assert!(!is_feed_body("<feedback-form>"));
         assert!(!is_feed_body("<!-- <rss>"));
+    }
+
+    #[test]
+    fn reads_rss_1_feeds() {
+        let body = r#"<?xml version="1.0"?>
+            <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+                xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <channel rdf:about="https://site.com/"><title>Site</title></channel>
+            <item rdf:about="https://site.com/1"><title>One</title>
+                <link>https://site.com/1</link><dc:date>2026-12-18T14:26+09:00</dc:date></item>
+            </rdf:RDF>"#;
+
+        assert!(is_feed_body(body));
+
+        let channel = Channel::read_from(body.as_bytes()).unwrap();
+        let scraped = ScrapedFeed::from_rss(channel, "https://site.com/index.rdf");
+        let entry = &scraped.entries[0];
+
+        assert_eq!(scraped.feed.title, "Site");
+        assert_eq!(entry.title.as_deref(), Some("One"));
+        assert_eq!(entry.link, "https://site.com/1");
+        assert_eq!(entry.pub_date.unwrap().to_string(), "2026-12-18 05:26:00");
+    }
+
+    #[test]
+    fn finds_announced_rdf_feeds() {
+        let body = r#"<link rel="alternate" type="application/rdf+xml" href="/index.rdf">"#;
+
+        assert_eq!(parse_html_for_feeds(body), ["/index.rdf"]);
     }
 }

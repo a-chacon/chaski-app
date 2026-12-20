@@ -77,24 +77,42 @@ pub async fn scrape_site_feeds(
         return Ok(Vec::new());
     }
 
+    let page_url = response.url().clone();
     let body_bytes = response.bytes().await?;
     let body = String::from_utf8_lossy(&body_bytes);
 
     if is_feed_body(&body) {
-        add_feed(&body_bytes, &mut new_feeds, &link).await?;
+        new_feeds.extend(parse_feed(&body_bytes, &link).await?);
     } else if body.contains("<html") {
         extract_feeds_from_html(body.to_string(), &mut new_feeds, &link).await?;
     }
 
     if new_feeds.is_empty() {
-        autodiscover_feeds(&link, &mut new_feeds).await?;
+        new_feeds.extend(autodiscover_feed(&page_url).await?);
     }
 
     Ok(new_feeds)
 }
 
+/// Name of the first element, skipping the XML declaration, doctype and comments.
+fn root_tag(body: &str) -> Option<&str> {
+    let mut rest = body;
+
+    loop {
+        rest = &rest[rest.find('<')? + 1..];
+
+        if rest.starts_with("!--") {
+            rest = &rest[rest.find("-->")?..];
+        } else if !rest.starts_with(['?', '!']) {
+            return rest
+                .split(|c: char| c.is_whitespace() || c == '>' || c == '/')
+                .next();
+        }
+    }
+}
+
 fn is_feed_body(body: &str) -> bool {
-    body.contains("<rss") || body.contains("<feed")
+    matches!(root_tag(body), Some("rss" | "feed"))
 }
 
 fn sort_newest_first(entries: &mut [NewEntry]) {
@@ -106,19 +124,18 @@ fn sort_newest_first(entries: &mut [NewEntry]) {
     });
 }
 
-async fn add_feed(
+async fn parse_feed(
     body_bytes: &[u8],
-    new_feeds: &mut Vec<ScrapedFeed>,
     link: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<Option<ScrapedFeed>, Box<dyn std::error::Error>> {
     let body = String::from_utf8_lossy(body_bytes);
 
-    let mut scraped = if body.contains("<rss") {
-        ScrapedFeed::from_rss(Channel::read_from(body_bytes)?, link)
-    } else if body.contains("<feed") {
-        ScrapedFeed::from_atom(atom_syndication::Feed::read_from(body_bytes)?, link)
-    } else {
-        return Ok(());
+    let mut scraped = match root_tag(&body) {
+        Some("rss") => ScrapedFeed::from_rss(Channel::read_from(body_bytes)?, link),
+        Some("feed") => {
+            ScrapedFeed::from_atom(atom_syndication::Feed::read_from(body_bytes)?, link)
+        }
+        _ => return Ok(None),
     };
 
     sort_newest_first(&mut scraped.entries);
@@ -128,8 +145,19 @@ async fn add_feed(
         scraped.feed.icon = discover_favicon(&client, link).await;
     }
 
-    new_feeds.push(scraped);
-    Ok(())
+    Ok(Some(scraped))
+}
+
+/// The feed at `url`, or `None` if the request fails or the answer is not a feed.
+async fn fetch_feed(client: &Client, url: &Url) -> Option<ScrapedFeed> {
+    let response = client.get(url.clone()).send().await.ok()?;
+
+    if !response.status().is_success() {
+        return None;
+    }
+
+    let body_bytes = response.bytes().await.ok()?;
+    parse_feed(&body_bytes, url.as_str()).await.ok()?
 }
 
 async fn extract_feeds_from_html(
@@ -137,18 +165,12 @@ async fn extract_feeds_from_html(
     new_feeds: &mut Vec<ScrapedFeed>,
     link: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let hrefs = parse_html_for_feeds(&body);
+    let client = create_async_client()?;
+    let base = Url::parse(link)?;
 
-    for href in hrefs {
-        let href_url =
-            Url::parse(&href).or_else(|_| Url::parse(link).and_then(|base| base.join(&href)))?;
-
-        let client = create_async_client()?;
-        let feed_response = client.get(href_url.clone()).send().await?;
-
-        if feed_response.status().is_success() {
-            let feed_body_bytes = feed_response.bytes().await?;
-            add_feed(&feed_body_bytes, new_feeds, href_url.as_str()).await?;
+    for href in parse_html_for_feeds(&body) {
+        if let Ok(href_url) = base.join(&href) {
+            new_feeds.extend(fetch_feed(&client, &href_url).await);
         }
     }
 
@@ -249,36 +271,40 @@ async fn discover_favicon(client: &Client, link: &str) -> Option<String> {
     None
 }
 
-async fn autodiscover_feeds(
-    link: &str,
-    new_feeds: &mut Vec<ScrapedFeed>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let possible_paths = ["/feed/", "/rss/", "/feed.xml", "/index.xml", "/feed.rss"];
-    let client = create_async_client()?;
+/// Usual feed addresses, first below `page_url` and then at the root of the site.
+fn guess_feed_urls(page_url: &Url) -> Vec<Url> {
+    let possible_paths = ["feed/", "rss/", "feed.xml", "index.xml", "feed.rss"];
+    let page_dir = format!("{}/", page_url.path().trim_end_matches('/'));
+    let mut urls = Vec::new();
 
-    for path in &possible_paths {
-        // Check the feed path
-        let feed_url = format!("{}{}", link, path);
+    for dir in [page_dir.as_str(), "/"] {
+        for path in possible_paths {
+            let mut url = page_url.clone();
+            url.set_path(&format!("{dir}{path}"));
+            url.set_query(None);
+            url.set_fragment(None);
 
-        let feed_response = client.get(&feed_url).send().await?;
-
-        if feed_response.status().is_success() {
-            let feed_body_bytes = feed_response.bytes().await?;
-            add_feed(&feed_body_bytes, new_feeds, feed_url.as_str()).await?;
-        }
-
-        // Check the root path
-        if let Ok(root_url) = Url::parse(&feed_url).and_then(|url| url.join("/")) {
-            let root_response = client.get(root_url.clone()).send().await?;
-
-            if root_response.status().is_success() {
-                let root_body_bytes = root_response.bytes().await?;
-                add_feed(&root_body_bytes, new_feeds, root_url.as_str()).await?;
+            if !urls.contains(&url) {
+                urls.push(url);
             }
         }
     }
 
-    Ok(())
+    urls
+}
+
+async fn autodiscover_feed(
+    page_url: &Url,
+) -> Result<Option<ScrapedFeed>, Box<dyn std::error::Error>> {
+    let client = create_async_client()?;
+
+    for url in guess_feed_urls(page_url) {
+        if let Some(feed) = fetch_feed(&client, &url).await {
+            return Ok(Some(feed));
+        }
+    }
+
+    Ok(None)
 }
 
 pub async fn scrape_feed_entries(feed: &Feed) -> Result<Vec<NewEntry>, ()> {
@@ -368,4 +394,43 @@ pub async fn scrape_entry_content(url: &str) -> Result<EntryContentData, Box<dyn
         description: None,
         content: None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn guesses(page_url: &str) -> Vec<String> {
+        guess_feed_urls(&Url::parse(page_url).unwrap())
+            .into_iter()
+            .map(String::from)
+            .collect()
+    }
+
+    #[test]
+    fn guesses_below_the_page_and_at_the_root() {
+        let root = guesses("https://site.com");
+        assert_eq!(root.len(), 5);
+        assert_eq!(root[3], "https://site.com/index.xml");
+        assert_eq!(guesses("https://site.com/"), root);
+
+        let section = guesses("https://site.com/some/section?page=2#top");
+        assert_eq!(section[0], "https://site.com/some/section/feed/");
+        assert_eq!(section[5..], root);
+    }
+
+    #[test]
+    fn recognizes_feeds_by_their_root_element() {
+        assert!(is_feed_body(
+            "<?xml version=\"1.0\"?>\n<!-- <html> -->\n<rss version=\"2.0\">"
+        ));
+        assert!(is_feed_body(
+            "\u{feff}<feed xmlns=\"http://www.w3.org/2005/Atom\">"
+        ));
+        assert!(!is_feed_body(
+            "<!DOCTYPE html><html><feedback-form></feedback-form></html>"
+        ));
+        assert!(!is_feed_body("<feedback-form>"));
+        assert!(!is_feed_body("<!-- <rss>"));
+    }
 }

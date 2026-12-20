@@ -18,7 +18,8 @@
     "resources": [],
     "createUpdaterArtifacts": true,
     "macOS": {
-      "signingIdentity": "-"
+      "signingIdentity": "-",
+      "minimumSystemVersion": "13.3"
     },
     "android": {
       "versionCode": 10000

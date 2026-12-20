@@ -17,6 +17,9 @@
     ],
     "resources": [],
     "createUpdaterArtifacts": true,
+    "macOS": {
+      "signingIdentity": "-"
+    },
     "android": {
       "versionCode": 10000
     }

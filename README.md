@@ -41,6 +41,8 @@
 
 You can [download](https://github.com/a-chacon/chaski-app/releases) the latest installable version of Chaski for Windows, macOS and Linux.
 
+macOS blocks the first launch because Apple has not notarized the app. To allow it, open System Settings > Privacy & Security and click "Open Anyway".
+
 ## Contributing
 
 Contributions are welcome! If you find any issues or have ideas for new features, feel free to open an issue or submit a pull request. For feature requests, it's a good idea to discuss them beforehand to ensure they're aligned with the app's goals.

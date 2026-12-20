@@ -66,6 +66,13 @@ pub fn run() {
     let builder = {
         let b = tauri::Builder::default();
 
+        // launchd sets this to the name of the login item, which is the name of the app.
+        // Starting at login must not take the focus from the app in use.
+        #[cfg(target_os = "macos")]
+        let b = b.activate_ignoring_other_apps(
+            std::env::var("XPC_SERVICE_NAME").as_ref() != Ok(&ctx.package_info().name),
+        );
+
         #[cfg(desktop)]
         let b = b.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {

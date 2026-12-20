@@ -230,8 +230,22 @@ pub fn run() {
             commands::accounts::update_account,
             commands::logs::get_log_content
         ])
-        .run(ctx)
-        .expect("error while building tauri application");
+        .build(ctx)
+        .expect("error while building tauri application")
+        .run(|_app, _event| {
+            // Clicking the Dock icon has to bring back a window that was closed to the tray.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } = _event
+            {
+                if let Some(window) = _app.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }
+        });
 }
 
 #[cfg(desktop)]

@@ -1,5 +1,6 @@
 use crate::models::{Feed, NewEntry, ScrapedFeed};
 use chrono::NaiveDateTime;
+use futures_util::{stream, StreamExt};
 use readabilityrs::Readability;
 use reqwest::{
     header::{HeaderMap, HeaderValue, ACCEPT, CACHE_CONTROL, CONNECTION, REFERER, USER_AGENT},
@@ -88,7 +89,7 @@ pub async fn scrape_site_feeds(
     }
 
     if new_feeds.is_empty() {
-        new_feeds.extend(autodiscover_feed(&page_url).await?);
+        new_feeds.extend(autodiscover_feed(&page_url, &body).await?);
     }
 
     Ok(new_feeds)
@@ -271,9 +272,40 @@ async fn discover_favicon(client: &Client, link: &str) -> Option<String> {
     None
 }
 
+/// Links in the page body that look like a feed of the same site.
+fn parse_html_for_feed_links(body: &str, page_url: &Url) -> Vec<Url> {
+    let document = Html::parse_document(body);
+    let selector = Selector::parse("a[href]").unwrap();
+    let mut urls = Vec::new();
+
+    for element in document.select(&selector) {
+        let Ok(url) = page_url.join(element.value().attr("href").unwrap_or("")) else {
+            continue;
+        };
+        let path = url.path().trim_end_matches('/').to_ascii_lowercase();
+        let looks_like_feed = ["/rss", "/feed", "/atom", ".rss", ".atom", ".xml"]
+            .iter()
+            .any(|end| path.ends_with(end));
+
+        if looks_like_feed && url.host() == page_url.host() && !urls.contains(&url) {
+            urls.push(url);
+        }
+    }
+
+    urls.truncate(5);
+    urls
+}
+
 /// Usual feed addresses, first below `page_url` and then at the root of the site.
 fn guess_feed_urls(page_url: &Url) -> Vec<Url> {
-    let possible_paths = ["feed/", "rss/", "feed.xml", "index.xml", "feed.rss"];
+    let possible_paths = [
+        "feed/",
+        "rss/",
+        "feed.xml",
+        "index.xml",
+        "feed.rss",
+        "feed.atom",
+    ];
     let page_dir = format!("{}/", page_url.path().trim_end_matches('/'));
     let mut urls = Vec::new();
 
@@ -293,14 +325,28 @@ fn guess_feed_urls(page_url: &Url) -> Vec<Url> {
     urls
 }
 
+/// The first feed among the links of the page and the usual addresses.
 async fn autodiscover_feed(
     page_url: &Url,
+    body: &str,
 ) -> Result<Option<ScrapedFeed>, Box<dyn std::error::Error>> {
     let client = create_async_client()?;
 
+    let mut urls = parse_html_for_feed_links(body, page_url);
+
     for url in guess_feed_urls(page_url) {
-        if let Some(feed) = fetch_feed(&client, &url).await {
-            return Ok(Some(feed));
+        if !urls.contains(&url) {
+            urls.push(url);
+        }
+    }
+
+    let requests: Vec<_> = urls.iter().map(|url| fetch_feed(&client, url)).collect();
+    // `buffered` keeps the order, and dropping it cancels the requests still running.
+    let mut feeds = stream::iter(requests).buffered(3);
+
+    while let Some(feed) = feeds.next().await {
+        if feed.is_some() {
+            return Ok(feed);
         }
     }
 
@@ -410,13 +456,31 @@ mod tests {
     #[test]
     fn guesses_below_the_page_and_at_the_root() {
         let root = guesses("https://site.com");
-        assert_eq!(root.len(), 5);
+        assert_eq!(root.len(), 6);
         assert_eq!(root[3], "https://site.com/index.xml");
         assert_eq!(guesses("https://site.com/"), root);
 
         let section = guesses("https://site.com/some/section?page=2#top");
         assert_eq!(section[0], "https://site.com/some/section/feed/");
-        assert_eq!(section[5..], root);
+        assert_eq!(section[6..], root);
+    }
+
+    #[test]
+    fn finds_feed_links_of_the_same_site() {
+        let page_url = Url::parse("https://site.com/blog/").unwrap();
+        let body = r#"<a href="/index.xml">RSS</a> <a href="atom">Atom</a>
+            <a href="https://site.com/index.xml">RSS again</a>
+            <a href="/news/live-feed">Article</a> <a href="https://other.com/feed">Other</a>"#;
+
+        let urls: Vec<String> = parse_html_for_feed_links(body, &page_url)
+            .into_iter()
+            .map(String::from)
+            .collect();
+
+        assert_eq!(
+            urls,
+            ["https://site.com/index.xml", "https://site.com/blog/atom"]
+        );
     }
 
     #[test]

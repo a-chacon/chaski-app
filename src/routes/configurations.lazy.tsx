@@ -122,7 +122,7 @@ export default function Configurations() {
                   variant="bordered"
                   color="primary"
                   onChange={(e) => handleSetCurrentFont(e.target.value)}
-                  defaultSelectedKeys={[currentFont]}
+                  selectedKeys={[currentFont]}
                   classNames={{ value: currentFont }}
                 >
                   {fonts.map((font) => (
@@ -177,7 +177,7 @@ export default function Configurations() {
                   minValue={-0.1}
                   fillOffset={0}
                   defaultValue={0}
-                  formatOptions={{ signDisplay: "always" }}
+                  formatOptions={{ signDisplay: "exceptZero" }}
                   value={currentFontSpace}
                   onChangeEnd={(value: number | number[]) =>
                     handleSetCurrentFontSpace(
@@ -292,7 +292,7 @@ export default function Configurations() {
               variant="bordered"
               color="primary"
               onChange={(e) => handleSetCurrentLanguage(e.target.value)}
-              defaultSelectedKeys={[currentLanguage]}
+              selectedKeys={[currentLanguage]}
             >
               <SelectItem key="en">English</SelectItem>
               <SelectItem key="es">Español</SelectItem>

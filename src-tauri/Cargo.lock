@@ -634,6 +634,8 @@ dependencies = [
  "env_logger",
  "libsqlite3-sys",
  "log",
+ "objc2",
+ "objc2-foundation",
  "opml",
  "readability-rs",
  "readabilityrs",

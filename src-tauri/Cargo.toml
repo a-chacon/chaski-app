@@ -66,3 +66,15 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSBundle",
+  "NSDictionary",
+  "NSObject",
+  "NSString",
+  "NSUUID",
+  "NSUserNotification",
+] }

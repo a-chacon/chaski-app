@@ -221,7 +221,6 @@ fn configure_default_app_settings(app: &mut tauri::App) {
 
     let default_settings: HashMap<&str, serde_json::Value> = [
         ("onboarding-completed", json!({ "value": false })),
-        ("theme", json!({ "value": "orange-dark" })),
         ("entries-layout", json!({ "value": "list" })),
         ("app-mode", json!({ "value": "local" })),
     ]

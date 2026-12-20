@@ -7,6 +7,12 @@
   "look": {
     "title": "Apariencia",
     "theme": "Tema",
+    "themeMode": "Apariencia",
+    "mode": {
+      "system": "Seguir el sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
     "text": "Texto",
     "fontSpace": "Espaciado de fuente",
     "contentWidth": "Ancho del contenido",

@@ -7,6 +7,12 @@
   "look": {
     "title": "Look And Feel",
     "theme": "Theme",
+    "themeMode": "Appearance",
+    "mode": {
+      "system": "Follow system",
+      "light": "Light",
+      "dark": "Dark"
+    },
     "text": "Text",
     "fontSpace": "Font Space",
     "contentWidth": "Content width",

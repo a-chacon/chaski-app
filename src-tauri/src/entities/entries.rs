@@ -328,11 +328,14 @@ pub async fn create_list(list_entries: Vec<NewEntry>, app_handle: tauri::AppHand
 
     let mut created_entries = Vec::with_capacity(new_entries.len());
     for batch in new_entries.chunks(INSERT_BATCH_SIZE) {
-        match diesel::insert_into(entries)
-            .values(batch)
-            .returning(Entry::as_returning())
-            .get_results::<Entry>(conn)
-        {
+        // Take the write lock up front: the entries_fts trigger makes a deferred transaction
+        // read before it writes, and SQLite then skips busy_timeout and fails at once.
+        match conn.immediate_transaction(|conn| {
+            diesel::insert_into(entries)
+                .values(batch)
+                .returning(Entry::as_returning())
+                .get_results::<Entry>(conn)
+        }) {
             Ok(created) => created_entries.extend(created),
             Err(e) => log::error!(target: "chaski:entries", "Error saving new entries: {}", e),
         }

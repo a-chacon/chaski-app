@@ -134,6 +134,10 @@ function Entry() {
     },
   };
 
+  // Feeds without content use their description as content: show it only once
+  const isDescriptionContent =
+    entry?.content?.replace(/<[^>]*>|＜[^＞]*＞/g, "") === entry?.description;
+
   const isDarkTheme = (theme: string) => theme.endsWith('-dark');
 
   if (isLoadingEntry) {
@@ -238,10 +242,14 @@ function Entry() {
 
               <div className={`prose md:prose-lg max-w-none text-foreground prose-a:text-foreground mx-auto w-full min-w-0 overflow-hidden [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto [&_img]:max-w-full [&_iframe]:max-w-full ${isDarkTheme(currentTheme) ? 'prose-invert' : ''}`}>
                 <ErrorBoundary resetKey={`${entry.id}-${entry.content}`} title={t('common:errorContentTitle')}>
-                  <p className="py-6 line-clamp-3">
-                    {parse(entry.description || "", parseOptions)}
-                  </p>
-                  <hr />
+                  {!isDescriptionContent && (
+                    <>
+                      <p className="py-6 line-clamp-3">
+                        {parse(entry.description || "", parseOptions)}
+                      </p>
+                      <hr />
+                    </>
+                  )}
                   {parse(entry.content || "", parseOptions)}
                 </ErrorBoundary>
               </div>

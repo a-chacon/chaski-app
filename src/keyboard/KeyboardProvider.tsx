@@ -38,12 +38,15 @@ export const useKeybindings = () => {
 
 function isTextField(target: HTMLElement | null): boolean {
   if (!target) return false;
+  // Switches, checkboxes and sliders are inputs too, but nothing is typed in them.
+  if (target.matches('input[type="checkbox"], input[type="range"]')) return false;
   const tag = target.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
 }
 
+/** Replaces the default filter of tinykeys, which ignores every input. */
 function shouldIgnore(event: KeyboardEvent): boolean {
-  if (event.defaultPrevented) return true;
+  if (event.defaultPrevented || event.repeat || event.isComposing) return true;
 
   if (isTextField(event.target as HTMLElement | null)) return true;
 
@@ -124,18 +127,17 @@ export const KeyboardProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     for (const id of ACTION_IDS) {
       for (const key of bindings[id]) {
         map[key] = (event) => {
-          if (shouldIgnore(event)) return;
           if (getActiveDialog() && !DIALOG_ACTIONS.includes(id)) return;
-          // Space/Enter on a focused button should keep pressing it.
+          // Space/Enter on a focused button or switch should keep pressing it.
           const target = event.target as HTMLElement | null;
-          if (key.endsWith("Space") && target?.closest("button, [role='button']")) return;
+          if (key.endsWith("Space") && target?.closest("button, input, [role='button']")) return;
           event.preventDefault();
           handlers[id](event);
         };
       }
     }
 
-    return tinykeys(window, map);
+    return tinykeys(window, map, { ignore: shouldIgnore });
   }, [bindings, active, router]);
 
   // Escape leaves a focused text field so the navigation keys work again.

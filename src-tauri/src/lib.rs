@@ -30,6 +30,11 @@ use crate::entities::accounts;
 use crate::entities::feeds;
 use serde_json::json;
 use std::collections::HashMap;
+#[cfg(target_os = "macos")]
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 #[cfg(desktop)]
 use tauri::Manager;
 
@@ -43,6 +48,11 @@ use tauri_plugin_store::StoreExt;
 /// Passed by the login item, to tell an automatic start from one by the user.
 #[cfg(desktop)]
 const AUTOSTART_ARG: &str = "--autostart";
+
+/// Hiding a full screen window on macOS leaves an empty space behind, so the window has to
+/// leave full screen before it is hidden.
+#[cfg(target_os = "macos")]
+static CLOSED_IN_FULLSCREEN: Mutex<Option<Instant>> = Mutex::new(None);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -185,8 +195,26 @@ pub fn run() {
         .on_window_event(|window, event| {
             #[cfg(desktop)]
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                window.hide().unwrap();
                 api.prevent_close();
+                #[cfg(target_os = "macos")]
+                if window.is_fullscreen().unwrap_or(false) {
+                    *CLOSED_IN_FULLSCREEN.lock().unwrap() = Some(Instant::now());
+                    let _ = window.set_fullscreen(false);
+                    return;
+                }
+                window.hide().unwrap();
+            }
+            // Resized is sent when the exit animation starts, where macOS undoes the hide,
+            // and again when it ends.
+            #[cfg(target_os = "macos")]
+            if let tauri::WindowEvent::Resized(_) = event {
+                let closing = CLOSED_IN_FULLSCREEN
+                    .lock()
+                    .unwrap()
+                    .is_some_and(|at| at.elapsed() < Duration::from_secs(5));
+                if closing && !window.is_fullscreen().unwrap_or(false) {
+                    let _ = window.hide();
+                }
             }
             #[cfg(mobile)]
             let _ = (window, event);

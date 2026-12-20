@@ -72,7 +72,19 @@ const FeedSiteEditModal: React.FC<FeedSiteEditModalProps> = ({
         {(onCloseModal) => (
           <>
             <ModalHeader className="flex flex-col gap-1">{t('feeds:feedHeader')}</ModalHeader>
-            <ModalBody>
+            <ModalBody
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !(e.target instanceof HTMLTextAreaElement) &&
+                  !(e.target instanceof HTMLButtonElement)
+                ) {
+                  e.preventDefault();
+                  onSave();
+                  onCloseModal();
+                }
+              }}
+            >
               <Input
                 type="text"
                 label={t('feeds:title')}
@@ -120,7 +132,7 @@ const FeedSiteEditModal: React.FC<FeedSiteEditModalProps> = ({
 
             </ModalBody>
             <ModalFooter>
-              <Button color="danger" variant="light" onPress={onCloseModal}>
+              <Button type="button" color="danger" variant="light" onPress={onCloseModal}>
                 {t('common:close')}
               </Button>
 

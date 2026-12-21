@@ -179,6 +179,7 @@ const EntryActions: React.FC<EntryActionsProps> = ({
             variant="light"
             isIconOnly
             size={buttonSize}
+            aria-label={t("unhide")}
             onPress={() => handleUnhideEntry(entry)}
           >
             <RiEyeLine size={iconSize} />
@@ -194,6 +195,7 @@ const EntryActions: React.FC<EntryActionsProps> = ({
           variant="light"
           isIconOnly
           size={buttonSize}
+          aria-label={t("hide")}
           onPress={() => handleHideEntry(entry)}
         >
           <RiCloseLine size={iconSize} />
@@ -213,6 +215,7 @@ const EntryActions: React.FC<EntryActionsProps> = ({
             variant="light"
             isIconOnly
             size={buttonSize}
+            aria-label={t("markForReadLater")}
             onPress={() => handleMarkReadLater(entry)}
           >
             <RiBookmarkLine size={iconSize} />
@@ -225,6 +228,7 @@ const EntryActions: React.FC<EntryActionsProps> = ({
             variant="light"
             isIconOnly
             size={buttonSize}
+            aria-label={t("unmarkReadLater")}
             onPress={() => handleUnMarkReadLater(entry)}
           >
             <RiBookmarkFill size={iconSize} />
@@ -239,6 +243,7 @@ const EntryActions: React.FC<EntryActionsProps> = ({
             variant="light"
             isIconOnly
             size={buttonSize}
+            aria-label={t("markAsUnread")}
             onPress={() => handleMarkAsUnread(entry)}
           >
             <RiCheckDoubleLine size={iconSize} />
@@ -251,6 +256,7 @@ const EntryActions: React.FC<EntryActionsProps> = ({
             variant="light"
             isIconOnly
             size={buttonSize}
+            aria-label={t("markAsRead")}
             onPress={() => handleMarkAsRead(entry)}
           >
             <RiCheckLine size={iconSize} />

@@ -121,9 +121,8 @@ pub async fn full_text_search(
 ) -> Vec<Feed> {
     let conn = &mut establish_connection(&app_handle);
 
-    let mut query = format!(
-        "SELECT feeds.* FROM feeds INNER JOIN feeds_fts ON feeds_fts.feed_id = feeds.id WHERE feeds_fts MATCH '\"{}\"'",
-        text
+    let mut query = String::from(
+        "SELECT feeds.* FROM feeds INNER JOIN feeds_fts ON feeds_fts.feed_id = feeds.id WHERE feeds_fts MATCH ?",
     );
 
     if let Some(account_id_eq) = account_id_filter {
@@ -133,6 +132,7 @@ pub async fn full_text_search(
     query.push_str(" LIMIT 15");
 
     sql_query(query)
+        .bind::<diesel::sql_types::Text, _>(crate::core::common::fts_phrase(text))
         .load::<Feed>(conn)
         .expect("Error loading feeds")
 }

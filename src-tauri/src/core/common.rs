@@ -89,3 +89,44 @@ pub fn calculate_default_fetch_interval(
 
     adjusted_interval as i32
 }
+
+/// Quotes the text so that FTS5 searches for it as it is, not as a query.
+pub fn fts_phrase(text: &str) -> String {
+    format!("\"{}\"", text.replace('"', "\"\""))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use diesel::prelude::*;
+    use diesel::sql_types::{BigInt, Text};
+
+    #[derive(QueryableByName)]
+    struct Count {
+        #[diesel(sql_type = BigInt)]
+        n: i64,
+    }
+
+    #[test]
+    fn searches_text_with_quotes() {
+        let conn = &mut SqliteConnection::establish(":memory:").unwrap();
+        diesel::sql_query("CREATE VIRTUAL TABLE t USING fts5 (title, tokenize=\"trigram\")")
+            .execute(conn)
+            .unwrap();
+        diesel::sql_query("INSERT INTO t VALUES ('it''s a \"big\" day'), ('other')")
+            .execute(conn)
+            .unwrap();
+        let mut count = |text: &str| {
+            diesel::sql_query("SELECT count(*) AS n FROM t WHERE t MATCH ?")
+                .bind::<Text, _>(fts_phrase(text))
+                .get_result::<Count>(conn)
+                .unwrap()
+                .n
+        };
+
+        assert_eq!(count("it's"), 1);
+        assert_eq!(count("\"big\""), 1);
+        assert_eq!(count("' OR 1=1 --"), 0);
+        assert_eq!(count("other\" OR \"big"), 0);
+    }
+}

@@ -22,7 +22,16 @@ const MEDIA_TAGS = new Set(["img", "source", "video", "audio", "iframe"]);
 const VOID_TAGS = new Set(["img", "source"]);
 
 export const Route = createFileRoute("/entries/$entryId")({
+  // Load before rendering: the router restores the scroll position on the first render
+  loader: async ({ params }) => {
+    const entry = await getEntry(parseInt(params.entryId));
+    if (entry) updateEntryAsRead(entry);
+    return entry;
+  },
+  gcTime: 0,
+  remountDeps: ({ params }) => params,
   component: Entry,
+  pendingComponent: LoadingEntry,
   errorComponent: ({ error }) => (
     <MainSectionLayout>
       <ErrorMessage error={error} />
@@ -30,35 +39,26 @@ export const Route = createFileRoute("/entries/$entryId")({
   ),
 });
 
+function LoadingEntry() {
+  const { t } = useTranslation('entries');
+
+  return (
+    <MainSectionLayout>
+      <div className="h-full w-full flex items-center justify-center gap-2 text-sm opacity-80">
+        <Spinner size="sm" color="default" />
+        {t('loadingEntry')}
+      </div>
+    </MainSectionLayout>
+  );
+}
+
 function Entry() {
   const { t } = useTranslation(['entries', 'common']);
-  const { entryId } = Route.useParams();
-  const [entry, setEntry] = useState<EntryInterface>();
-  const [isLoadingEntry, setIsLoadingEntry] = useState(true);
+  const [entry, setEntry] = useState<EntryInterface | undefined>(Route.useLoaderData());
   const [isScrapingEntry, setIsScrapingEntry] = useState(false);
   const { currentTheme, isMobile } = useAppContext();
   const buttonSize = isMobile ? "md" : "sm";
   const iconSize = isMobile ? 22 : 18;
-
-  useEffect(() => {
-    const loadEntry = async () => {
-      setIsLoadingEntry(true);
-
-      try {
-        const entry = await getEntry(parseInt(entryId));
-        if (!entry) {
-          return;
-        }
-
-        setEntry(entry);
-        updateEntryAsRead(entry);
-      } finally {
-        setIsLoadingEntry(false);
-      }
-    };
-
-    loadEntry();
-  }, [entryId]);
 
   const handleScrapeEntry = async () => {
     if (!entry?.id) return;
@@ -78,7 +78,7 @@ function Entry() {
 
   const pull = usePullActions({
     scrollerId: "mainDiv",
-    disabled: !isMobile || isLoadingEntry,
+    disabled: !isMobile,
     onPullDown: handleScrapeEntry,
     // Placeholder action: customize as needed (e.g. next entry)
     onPullUp: () => history.back(),
@@ -135,17 +135,6 @@ function Entry() {
   };
 
   const isDarkTheme = (theme: string) => theme.endsWith('-dark');
-
-  if (isLoadingEntry) {
-    return (
-      <MainSectionLayout>
-        <div className="h-full w-full flex items-center justify-center gap-2 text-sm opacity-80">
-          <Spinner size="sm" color="default" />
-          {t('loadingEntry')}
-        </div>
-      </MainSectionLayout>
-    );
-  }
 
   return (
     entry && (

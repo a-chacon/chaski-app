@@ -18,7 +18,7 @@ import {
 } from "../../helpers/configurationsData";
 import { NotificationProvider } from "../../NotificationContext";
 import { Alert, Button } from "@heroui/react";
-import checkForUpdates from "../../helpers/updater";
+import watchForUpdates from "../../helpers/updater";
 import { KeyboardProvider } from "../../keyboard/KeyboardProvider";
 import { type as osType } from "@tauri-apps/plugin-os";
 import { useSwipeNavigation } from "../../hooks/useSwipeNavigation";
@@ -46,12 +46,8 @@ interface OpmlImportProgressPayload {
 const UpdaterBootstrap: React.FC<{ isMobilePlatform: boolean }> = ({ isMobilePlatform }) => {
   useEffect(() => {
     if (isMobilePlatform) return;
-    checkForUpdates();
-
-    // The app can stay open in the tray for days: check again when the user comes back to it.
-    const unlisten = getCurrentWindow().onFocusChanged(({ payload: focused }) => {
-      if (focused) checkForUpdates();
-    });
+    // The Rust side checks on a timer; this only listens for what it finds.
+    const unlisten = watchForUpdates();
     return () => {
       unlisten.then((f) => f());
     };

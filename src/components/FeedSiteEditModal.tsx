@@ -1,5 +1,4 @@
 import {
-  Modal,
   ModalContent,
   ModalHeader,
   ModalBody,
@@ -10,6 +9,7 @@ import {
   Textarea,
 
 } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 import { FeedInterface } from "../interfaces";
 import FolderField from "./FolderField";
 import { updateFeed } from "../helpers/feedsData";

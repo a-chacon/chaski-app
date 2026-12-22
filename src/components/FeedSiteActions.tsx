@@ -6,6 +6,7 @@ import { FeedInterface } from "../interfaces";
 import FolderField from "./FolderField";
 import { createFeed } from "../helpers/feedsData";
 import { useNotification } from "../NotificationContext";
+import { useAppContext } from "../AppContext";
 
 interface FeedSiteActionsProps {
   feed: FeedInterface;
@@ -18,6 +19,8 @@ const FeedSiteActions: React.FC<FeedSiteActionsProps> = ({ feed, setFeed }) => {
   const [isSaved, setIsSaved] = useState<boolean>(!!feed.id);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isOpen, setIsOpen] = useState(false);
+  const { isMobile } = useAppContext();
+  const controlSize = isMobile ? "md" : "sm";
 
   const handleFollowNewFeed = async (
     event: React.FormEvent<HTMLFormElement>,
@@ -52,18 +55,18 @@ const FeedSiteActions: React.FC<FeedSiteActionsProps> = ({ feed, setFeed }) => {
   return (
     <Popover isOpen={isOpen} onOpenChange={setIsOpen} placement="bottom-end">
       <PopoverTrigger>
-        <Button variant="bordered" color="warning" size="sm">
+        <Button variant="bordered" color="warning" size={isMobile ? "md" : "sm"}>
           {t('feeds:follow')}
         </Button>
       </PopoverTrigger>
       <PopoverContent>
-        <form onSubmit={handleFollowNewFeed} className="flex flex-col gap-3 p-3 w-64">
+        <form onSubmit={handleFollowNewFeed} className={`flex flex-col gap-3 p-3 ${isMobile ? "w-[calc(100vw-3rem)] max-w-sm" : "w-64"}`}>
           <FolderField feed={feed} />
           <div className="flex justify-end gap-2">
-            <Button size="sm" variant="light" onPress={() => setIsOpen(false)}>
+            <Button size={controlSize} variant="light" onPress={() => setIsOpen(false)}>
               {t('common:cancel')}
             </Button>
-            <Button size="sm" color="success" variant="flat" type="submit" isLoading={isLoading}>
+            <Button size={controlSize} color="success" variant="flat" type="submit" isLoading={isLoading}>
               {isLoading ? t('common:adding') : t('common:add')}
             </Button>
           </div>

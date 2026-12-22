@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
-import { Modal, ModalBody, ModalContent, Spinner } from "@heroui/react";
+import { ModalBody, ModalContent, Spinner } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 import EntriesList from "./EntriesList";
 import FeedHeader from "./FeedHeader";
 import FeedSiteActions from "./FeedSiteActions";

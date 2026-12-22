@@ -7,7 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   Tooltip,
-  Checkbox,
+  Switch,
 } from "@heroui/react";
 import {
   RiCheckDoubleLine,
@@ -53,7 +53,9 @@ const EntryListToolbar: React.FC<EntryListToolbarProps> = ({
     handleSetShowReadEntries,
     showHiddenEntries,
     handleSetShowHiddenEntries,
+    isMobile,
   } = useAppContext();
+  const controlSize = isMobile ? "md" : "sm";
   const [isOpen, setIsOpen] = useState(false);
 
   const layouts = [
@@ -125,12 +127,12 @@ const EntryListToolbar: React.FC<EntryListToolbarProps> = ({
             <RiSettings3Line className="w-5 h-5" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="p-3 items-stretch gap-3 w-72">
+        <PopoverContent className={`p-3 items-stretch gap-3 ${isMobile ? "w-[calc(100vw-2rem)] max-w-sm" : "w-72"}`}>
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold uppercase text-foreground-500">
               {t("layout")}
             </span>
-            <ButtonGroup fullWidth size="sm" variant="flat">
+            <ButtonGroup fullWidth size={controlSize} variant="flat">
               {layouts.map((l) => (
                 <Button
                   key={l.key}
@@ -150,7 +152,7 @@ const EntryListToolbar: React.FC<EntryListToolbarProps> = ({
             <span className="text-xs font-semibold uppercase text-foreground-500">
               {t("sortOrder")}
             </span>
-            <ButtonGroup fullWidth size="sm" variant="flat">
+            <ButtonGroup fullWidth size={controlSize} variant="flat">
               {orders.map((o) => (
                 <Button
                   key={o.key}
@@ -168,18 +170,24 @@ const EntryListToolbar: React.FC<EntryListToolbarProps> = ({
             <span className="text-xs font-semibold uppercase text-foreground-500">
               {t("filter")}
             </span>
-            <Checkbox
-              size="sm"
-              defaultSelected={showReadEntries}
-              onValueChange={handleSetShowReadEntries}
-            >{t("showRead")}</Checkbox>
-            <Checkbox
-              size="sm"
-              defaultSelected={showHiddenEntries}
-              onValueChange={handleSetShowHiddenEntries}
-            >
-              {t("showHidden")}
-            </Checkbox>
+            <div className={`flex items-center justify-between gap-4 ${isMobile ? "py-2" : "py-1"}`}>
+              <span className="font-medium">{t("showRead")}</span>
+              <Switch
+                color="primary"
+                isSelected={showReadEntries}
+                onValueChange={handleSetShowReadEntries}
+                aria-label={t("showRead")}
+              />
+            </div>
+            <div className={`flex items-center justify-between gap-4 ${isMobile ? "py-2" : "py-1"}`}>
+              <span className="font-medium">{t("showHidden")}</span>
+              <Switch
+                color="primary"
+                isSelected={showHiddenEntries}
+                onValueChange={handleSetShowHiddenEntries}
+                aria-label={t("showHidden")}
+              />
+            </div>
           </div>
 
           {extraActions.length > 0 && (
@@ -189,7 +197,7 @@ const EntryListToolbar: React.FC<EntryListToolbarProps> = ({
                 {extraActions.map((action) => (
                   <Button
                     key={action.key}
-                    size="sm"
+                    size={controlSize}
                     variant="light"
                     color={action.color ?? "default"}
                     className="justify-start"

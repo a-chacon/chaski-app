@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
   Button,
-  Modal,
   ModalBody,
   ModalContent,
   ModalFooter,
@@ -12,6 +11,7 @@ import {
   Tooltip,
   useDisclosure,
 } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { RiHome2Line, RiAddLine, RiCheckLine, RiCloseLine, RiEditLine, RiSidebarFoldLine, RiSidebarUnfoldLine, RiUserLine, RiSquareLine, RiSubtractLine } from "@remixicon/react";
 import { useEntries } from '../IndexEntriesContext'
@@ -172,23 +172,23 @@ const WindowTitlebar: React.FC = () => {
             </Button>
           </PopoverTrigger>
           <PopoverContent>
-            <div className="w-64 py-2">
+            <div className={`py-2 ${isMobile ? "w-[calc(100vw-2rem)] max-w-sm" : "w-64"}`}>
               <div className="px-2 pb-2 border-b border-default-200">
-                <Button size="sm" variant="flat" color="primary" className="w-full" onPress={newAccountModal.onOpen}>
+                <Button size={isMobile ? "md" : "sm"} variant="flat" color="primary" className="w-full" onPress={newAccountModal.onOpen}>
                   <RiAddLine size={16} />
                   {t("titlebar:addAccount")}
                 </Button>
               </div>
 
-              <div className="max-h-60 overflow-auto py-1">
+              <div className={`overflow-auto py-1 ${isMobile ? "max-h-[60dvh]" : "max-h-60"}`}>
                 {accounts.map((account) => (
                   <div
                     key={account.id}
-                    className="px-2 py-1 flex items-center justify-between gap-2 hover:bg-default-100 rounded-md"
+                    className={`px-2 flex items-center justify-between gap-2 hover:bg-default-100 rounded-md ${isMobile ? "py-2" : "py-1"}`}
                   >
                     <button
                       type="button"
-                      className="flex items-center gap-2 text-sm text-left flex-1 min-w-0"
+                      className={`flex items-center gap-2 text-left flex-1 min-w-0 ${isMobile ? "text-base min-h-11" : "text-sm"}`}
                       onClick={() => handleSelectAccount(account)}
                     >
                       {currentAccount?.id === account.id ? (
@@ -204,7 +204,7 @@ const WindowTitlebar: React.FC = () => {
                         <>
                           <Tooltip content={t("titlebar:editAccount")} delay={300}>
                             <Button
-                              size="sm"
+                              size={isMobile ? "md" : "sm"}
                               variant="light"
                               color="default"
                               isIconOnly
@@ -217,7 +217,7 @@ const WindowTitlebar: React.FC = () => {
                       )}
                       <Tooltip content={t("titlebar:deleteAccount")} delay={300}>
                         <Button
-                          size="sm"
+                          size={isMobile ? "md" : "sm"}
                           variant="light"
                           color="danger"
                           isIconOnly

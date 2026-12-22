@@ -1,10 +1,10 @@
 import {
-  Modal,
   ModalContent,
   ModalHeader,
   ModalBody,
   Button,
 } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 import LocalForm from "./NewAccountForms/LocalForm";
 import { useState } from "react";
 import GReaderForm from "./NewAccountForms/GReaderForm";

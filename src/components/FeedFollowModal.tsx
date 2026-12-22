@@ -1,11 +1,11 @@
 import {
-  Modal,
   ModalContent,
   ModalHeader,
   ModalBody,
   ModalFooter,
   Button,
 } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 import { useTranslation } from "react-i18next";
 import FolderField from "./FolderField";
 import { FeedInterface } from "../interfaces";

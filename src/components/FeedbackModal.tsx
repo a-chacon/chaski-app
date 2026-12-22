@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
-import { Modal, ModalContent, ModalHeader, ModalBody } from "@heroui/react";
+import { ModalContent, ModalHeader, ModalBody } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 
 
 declare global {

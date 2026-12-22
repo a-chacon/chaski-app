@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.11.0 - 2026-12-21
+
+### Added
+
+- Follow system theme option, and fix for the borderless window problem. ([#138](https://github.com/a-chacon/chaski-app/pull/138)) by @a-chacon
+- Setting to toggle the unread entries counter in the sidebar. ([#134](https://github.com/a-chacon/chaski-app/pull/134)) by @a-chacon
+- Pull up to go back on the entry view. ([#136](https://github.com/a-chacon/chaski-app/pull/136)) by @a-chacon
+- Option to start minimized when autostarted. ([#147](https://github.com/a-chacon/chaski-app/pull/147)) by @pguridi
+- macOS-style app and menu bar icons. ([#146](https://github.com/a-chacon/chaski-app/pull/146)) by @pguridi
+- Feed discovery looks for feeds in the links of the page, also tries `/feed.atom`, and runs up to three guesses at the same time. ([#171](https://github.com/a-chacon/chaski-app/pull/171)) by @pguridi
+
+### Changed
+
+- macOS bundle now requires macOS 13.3 and is ad-hoc signed. ([#142](https://github.com/a-chacon/chaski-app/pull/142), [#144](https://github.com/a-chacon/chaski-app/pull/144)) by @pguridi
+
+### Fixed
+
+- Hide keyboard settings on mobile. ([#135](https://github.com/a-chacon/chaski-app/pull/135)) by @a-chacon
+- Missing action on the search new feeds button. ([#139](https://github.com/a-chacon/chaski-app/pull/139)) by @a-chacon
+- Feed edit modal is saved on Enter. ([#140](https://github.com/a-chacon/chaski-app/pull/140)) by @a-chacon
+- Settings show the current font and language. ([#165](https://github.com/a-chacon/chaski-app/pull/165)) by @pguridi
+- Pages open at the top after a scrolled article. ([#169](https://github.com/a-chacon/chaski-app/pull/169)) by @pguridi
+- Feeds keep refreshing when one can't be read. ([#181](https://github.com/a-chacon/chaski-app/pull/181)) by @pguridi
+- All entries are saved when several feeds refresh at once ("database is locked"). ([#177](https://github.com/a-chacon/chaski-app/pull/177)) by @pguridi
+- Selects keep a value when they need one. ([#163](https://github.com/a-chacon/chaski-app/pull/163)) by @pguridi
+- Switches and icon buttons now have names for screen readers. ([#161](https://github.com/a-chacon/chaski-app/pull/161)) by @pguridi
+- Feed discovery works for sites whose address ends in a slash. ([#171](https://github.com/a-chacon/chaski-app/pull/171)) by @pguridi
+- Scroll position is kept when going back to a scrolled article. ([#187](https://github.com/a-chacon/chaski-app/pull/187)) by @pguridi
+- The app doesn't take focus when started at login on macOS. ([#183](https://github.com/a-chacon/chaski-app/pull/183)) by @pguridi
+
 ## 0.10.0 - 2026-12-16
 
 ### Added

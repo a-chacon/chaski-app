@@ -33,6 +33,38 @@
   </provides>
 
   <releases>
+    <release version="0.11.0" date="2026-12-21">
+      <description>
+        <p>Added:</p>
+        <ul>
+          <li>Follow system theme option.</li>
+          <li>Setting to toggle the unread entries counter in the sidebar.</li>
+          <li>Pull up to go back on the entry view.</li>
+          <li>Option to start minimized when autostarted.</li>
+          <li>macOS-style app and menu bar icons.</li>
+          <li>Feed discovery looks for feeds in the links of the page.</li>
+        </ul>
+        <p>Changed:</p>
+        <ul>
+          <li>macOS bundle now requires macOS 13.3 and is ad-hoc signed.</li>
+        </ul>
+        <p>Fixed:</p>
+        <ul>
+          <li>Keyboard settings hidden on mobile.</li>
+          <li>Search new feeds button action.</li>
+          <li>Feed edit modal saves on Enter.</li>
+          <li>Settings show the current font and language.</li>
+          <li>Pages open at the top after a scrolled article.</li>
+          <li>Feeds keep refreshing when one can't be read.</li>
+          <li>All entries are saved when several feeds refresh at once.</li>
+          <li>Selects keep a value when they need one.</li>
+          <li>Screen reader labels for switches and icon buttons.</li>
+          <li>Feed discovery for sites whose address ends in a slash.</li>
+          <li>Scroll position is kept when going back to an article.</li>
+          <li>No focus stealing when started at login on macOS.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.10.0" date="2026-12-16">
       <description>
         <p>Added:</p>

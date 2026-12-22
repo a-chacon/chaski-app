@@ -623,7 +623,7 @@ dependencies = [
 
 [[package]]
 name = "chaski"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "atom_syndication",
  "chrono",

@@ -11,5 +11,7 @@
   "exportOpml": "Exportar OPML",
   "foldAll": "Plegar todo",
   "unfoldAll": "Desplegar todo",
+  "hideRead": "Ocultar leídas",
+  "showRead": "Mostrar todas",
   "noAccountSelected": "No hay cuenta seleccionada. Agrega una cuenta desde la barra de título."
 }

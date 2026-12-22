@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { AccountInterface, FeedInterface } from '../../interfaces';
 import FolderItem from './FolderItem';
 import { indexFeeds } from '../../helpers/feedsData';
+import { useHideReadFeeds } from '../../helpers/hideReadFeeds';
 
 
 const SIDEBAR_UPDATED_EVENT = 'sidebar://updated';
@@ -26,6 +27,7 @@ const AccountItemContent: React.FC<{ account: AccountInterface; foldSignal?: { o
   const [groupedFeeds, setGroupedFeeds] = useState<Record<string, FeedInterface[]>>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [folderStatus, setFolderStatus] = useState<Map<string, boolean>>(new Map());
+  const hideRead = useHideReadFeeds();
 
   const fetchFeeds = useCallback(async () => {
     if (!account.id) {
@@ -100,6 +102,8 @@ const AccountItemContent: React.FC<{ account: AccountInterface; foldSignal?: { o
     <div className="flex flex-col gap-1 px-1">
       {account.kind === 'local' || account.kind === 'greaderapi' ? (
         Object.entries(groupedFeeds)
+          .map(([folder, feeds]) => [folder, hideRead ? feeds.filter((f) => (f.unread_count || 0) > 0) : feeds] as [string, FeedInterface[]])
+          .filter(([, feeds]) => feeds.length > 0)
           .sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }))
           .map(([folder, feeds]) => (
             <FolderItem key={folder} account={account} folderName={folder} feeds={feeds} isOpen={folderStatus.get(folder) ?? false} setIsOpen={setIsOpen} />

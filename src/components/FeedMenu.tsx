@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Popover, PopoverContent, PopoverTrigger, Tooltip } from "@heroui/react";
-import { RiDownload2Line, RiMore2Line, RiUpload2Line, RiExpandUpDownLine, RiContractUpDownLine } from "@remixicon/react";
+import { setHideReadFeeds, useHideReadFeeds } from "../helpers/hideReadFeeds";
+import { RiDownload2Line, RiMore2Line, RiUpload2Line, RiExpandUpDownLine, RiContractUpDownLine, RiEyeLine, RiEyeOffLine } from "@remixicon/react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import { useAppContext } from "../AppContext";
@@ -16,6 +17,7 @@ export default function FeedMenu({ iconSize = 18, handleFoldAll, handleUnfoldAll
   const { t } = useTranslation("sidebar");
   const { currentAccount } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
+  const hideRead = useHideReadFeeds();
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -88,6 +90,14 @@ export default function FeedMenu({ iconSize = 18, handleFoldAll, handleUnfoldAll
             onPress={() => { handleUnfoldAll?.(); setIsOpen(false); }}
           >
             {t("unfoldAll")}
+          </Button>
+          <Button
+            variant="light"
+            className="justify-start"
+            startContent={hideRead ? <RiEyeLine size={16} /> : <RiEyeOffLine size={16} />}
+            onPress={() => { setHideReadFeeds(!hideRead); setIsOpen(false); }}
+          >
+            {hideRead ? t("showRead") : t("hideRead")}
           </Button>
           {currentAccount.kind === "local" && (
             <Button

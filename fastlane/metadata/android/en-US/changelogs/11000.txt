@@ -1,0 +1,8 @@
+* Follow system theme option
+* Setting to toggle the unread counter in the sidebar
+* Pull up to go back on the entry view
+* Better feed discovery, including sites whose address ends in a slash
+* Screen reader labels for switches and icon buttons
+* Fixed entries not being saved when several feeds refresh at once
+* Fixed feed refresh stopping when one feed can't be read
+* Fixed scroll position when going back to an article

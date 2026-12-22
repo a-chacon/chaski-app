@@ -27,6 +27,9 @@ export const ACTION_IDS: ActionId[] = [
   "window.close",
 ];
 
+// Same check tinykeys uses to resolve "$mod".
+const IS_MAC = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
+
 // Key strings use the tinykeys syntax ("$mod" = Ctrl on Linux/Windows, Cmd on macOS).
 export const DEFAULT_BINDINGS: Bindings = {
   "nav.next": ["j", "ArrowDown"],
@@ -81,7 +84,8 @@ const KEY_LABELS: Record<string, string> = {
   Space: "Space",
   Backspace: "Backspace",
   Escape: "Esc",
-  $mod: "Ctrl",
+  $mod: IS_MAC ? "⌘" : "Ctrl",
+  Control: "Ctrl",
 };
 
 export function formatKey(binding: string): string {
@@ -103,7 +107,8 @@ export function eventToBinding(event: KeyboardEvent): string | null {
   if (MODIFIER_KEYS.includes(event.key)) return null;
 
   const parts: string[] = [];
-  if (event.ctrlKey || event.metaKey) parts.push("$mod");
+  if (event.metaKey || (event.ctrlKey && !IS_MAC)) parts.push("$mod");
+  if (event.ctrlKey && IS_MAC) parts.push("Control");
   if (event.altKey) parts.push("Alt");
   if (event.shiftKey) parts.push("Shift");
 

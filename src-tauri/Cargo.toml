@@ -33,6 +33,7 @@ reqwest = { version = "0.12.28", default-features = false, features = [
 atom_syndication = "0.12.9"
 rss = "2.1.0"
 scraper = "0.24.0"
+encoding_rs = "0.8"
 tokio = { version = "1.53.1", features = ["full"] }
 tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"

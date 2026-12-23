@@ -19,7 +19,9 @@ import { sanitizeUrl, resolveUrl, resolveSrcSet, externalPageUrl } from "../help
 import ErrorBoundary, { ErrorMessage } from "../components/ErrorBoundary";
 
 const MEDIA_TAGS = new Set(["img", "source", "video", "audio"]);
-const VOID_TAGS = new Set(["img", "source"]);
+const VOID_TAGS = new Set(["img", "source", "area"]);
+// Their clicks open in the browser
+const LINK_TAGS = new Set(["a", "area"]);
 // Not needed to read an article
 const BLOCKED_TAGS = new Set(["script", "embed", "frame", "base", "meta", "link", "style"]);
 // These open an element above the whole app, where the article wrapper cannot contain it
@@ -34,6 +36,9 @@ const filterFrameFeatures = (allow = "") =>
     .map((feature) => feature.trim().split(/\s+/)[0].toLowerCase())
     .filter((name) => FRAME_FEATURES.has(name))
     .join("; ") || undefined;
+
+const isInMath = (node: Element): boolean =>
+  node.name === "math" || (node.parent instanceof Element && isInMath(node.parent));
 
 export const Route = createFileRoute("/entries/$entryId")({
   // Load before rendering: the router restores the scroll position on the first render
@@ -113,9 +118,15 @@ function Entry() {
     replace(node) {
       if (node instanceof Element) {
         if (BLOCKED_TAGS.has(node.name)) return <></>;
-        // React ignores the `on*` ones, except on custom elements and elements with an `is` attribute
-        for (const name of Object.keys(node.attribs)) {
-          if (/^on/i.test(name) || BLOCKED_ATTRIBS.has(name)) delete node.attribs[name];
+        // Any MathML element can be a link, and SVG can animate the address of one
+        const { attributeName, attributename = attributeName } = node.attribs;
+        if (/href/i.test(attributename)) return <></>;
+        const keepsHref = LINK_TAGS.has(node.name) || (node.name === "image" && !isInMath(node));
+        for (const [name, value] of Object.entries(node.attribs)) {
+          // React ignores handlers, except on custom elements and elements with an `is` attribute
+          const isHandler = /^on/i.test(name);
+          const isOutsideLink = /href$/i.test(name) && !keepsHref && !value.startsWith("#");
+          if (isHandler || isOutsideLink || BLOCKED_ATTRIBS.has(name)) delete node.attribs[name];
         }
       }
       if (node instanceof Element && node.name === "h1") {
@@ -150,25 +161,29 @@ function Entry() {
           : domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions);
         return createElement(node.name, props, children);
       }
-      if (node instanceof Element && node.name === "a") {
+      if (node instanceof Element && LINK_TAGS.has(node.name)) {
         const { href, target: _target, rel: _rel, ...attribs } = node.attribs;
         const rest = attributesToProps(attribs);
         // In-page anchors stay as they are
         if (href?.startsWith("#")) return undefined;
         const cleanHref = href ? sanitizeUrl(resolveUrl(href, baseUrl)!) : undefined;
+        const Link = node.name as "a" | "area";
         return (
-          <a
+          <Link
             {...rest}
             href={cleanHref}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => {
               e.preventDefault();
+              e.stopPropagation();
               if (cleanHref) openUrl(cleanHref).catch(console.error);
             }}
           >
-            {domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions)}
-          </a>
+            {VOID_TAGS.has(node.name)
+              ? undefined
+              : domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions)}
+          </Link>
         );
       }
     },

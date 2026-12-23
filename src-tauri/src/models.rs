@@ -13,8 +13,8 @@ pub struct Account {
     pub id: i32,
     pub name: String,
     pub kind: String,
+    #[serde(skip_serializing)]
     pub auth_token: Option<String>,
-    pub credentials: Option<String>,
     pub server_url: Option<String>,
     pub created_at: NaiveDateTime,
     pub updated_at: NaiveDateTime,
@@ -26,8 +26,14 @@ pub struct NewAccount {
     pub name: String,
     pub kind: String,
     pub auth_token: Option<String>,
-    pub credentials: Option<String>,
     pub server_url: Option<String>,
+}
+
+/// Login of a greaderapi account. Only used to get a token: never store or log it.
+#[derive(Deserialize)]
+pub struct AccountCredentials {
+    pub username: String,
+    pub password: String,
 }
 
 #[derive(AsChangeset, Debug, Serialize, Deserialize)]
@@ -35,7 +41,6 @@ pub struct NewAccount {
 pub struct UpdateAccount {
     pub name: Option<String>,
     pub auth_token: Option<String>,
-    pub credentials: Option<String>,
     pub server_url: Option<String>,
 }
 

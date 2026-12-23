@@ -37,14 +37,13 @@ const GReaderForm: React.FC<SyncLoginFormProps> = ({ onClose }) => {
     const accountData: AccountInterface = {
       name: serverUrl,
       kind: 'greaderapi',
-      credentials,
       server_url: serverUrl,
       updated_at: new Date(),
       created_at: new Date(),
     };
 
     try {
-      const newAccount = await createAccount(accountData);
+      const newAccount = await createAccount(accountData, credentials);
       fullSync(newAccount.id!);
       setAccounts((prevAccounts: AccountInterface[]) => [...prevAccounts, newAccount]);
       setCurrentAccount(newAccount);

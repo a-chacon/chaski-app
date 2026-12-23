@@ -6,7 +6,6 @@ diesel::table! {
         name -> Text,
         kind -> Text,
         auth_token -> Nullable<Text>,
-        credentials -> Nullable<Text>,
         server_url -> Nullable<Text>,
         created_at -> Timestamp,
         updated_at -> Timestamp,

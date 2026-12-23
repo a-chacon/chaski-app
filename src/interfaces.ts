@@ -64,15 +64,15 @@ export interface ConfigurationInterface {
   created_at: Date;
 }
 
+export interface AccountCredentials {
+  username: string;
+  password: string;
+}
+
 export interface AccountInterface {
   id?: number;
   name: string;
   kind: string;
-  auth_token?: string;
-  credentials?: {
-    username: string;
-    password: string;
-  };
   server_url?: string;
   updated_at: Date;
   created_at: Date;

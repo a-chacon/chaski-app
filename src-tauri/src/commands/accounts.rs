@@ -1,4 +1,4 @@
-use crate::models::NewAccount;
+use crate::models::{AccountCredentials, NewAccount, UpdateAccount};
 use crate::utils::sidebar::emit_sidebar_updated;
 use serde_json::json;
 use tauri::command;
@@ -18,6 +18,7 @@ pub async fn index_accounts(app_handle: tauri::AppHandle) -> Result<String, ()> 
 #[command]
 pub async fn create_account(
     mut new_account: NewAccount,
+    credentials: Option<AccountCredentials>,
     app_handle: tauri::AppHandle,
 ) -> Result<String, ()> {
     log::debug!(target: "chaski:commands","Command create_account. kind: {}", new_account.kind);
@@ -25,15 +26,11 @@ pub async fn create_account(
     let result = match new_account.kind.as_str() {
         "local" => Ok(crate::entities::accounts::create(app_handle, new_account)),
         "greaderapi" => {
-            let credentials = new_account.credentials.take().ok_or(())?;
+            let AccountCredentials { username, password } = credentials.ok_or(())?;
             let server_url = new_account.server_url.as_ref().ok_or(())?;
 
-            let creds: serde_json::Value = serde_json::from_str(&credentials).map_err(|_| ())?;
-            let username = creds.get("username").ok_or(())?.as_str().ok_or(())?;
-            let password = creds.get("password").ok_or(())?.as_str().ok_or(())?;
-
             let response = match crate::integrations::greader::GReaderClient::login(
-                server_url, username, password,
+                server_url, &username, &password,
             )
             .await
             {
@@ -51,7 +48,6 @@ pub async fn create_account(
 
             new_account.name = format!("GReader ({})", username);
             new_account.auth_token = Some(response.auth_token);
-            new_account.credentials = Some(credentials);
 
             Ok(crate::entities::accounts::create(app_handle, new_account))
         }
@@ -129,22 +125,18 @@ pub async fn destroy_account(account_id: i32, app_handle: tauri::AppHandle) -> R
 #[command]
 pub async fn update_account(
     account_id: i32,
-    mut update_data: crate::models::UpdateAccount,
+    mut update_data: UpdateAccount,
+    credentials: Option<AccountCredentials>,
     app_handle: tauri::AppHandle,
 ) -> Result<String, ()> {
     log::debug!(target: "chaski:commands","Command update_account for account_id: {}", account_id);
 
     // For greaderapi accounts, re-authenticate to get a fresh token
-    if let (Some(ref credentials_str), Some(ref server_url)) = (
-        update_data.credentials.clone(),
-        update_data.server_url.clone(),
-    ) {
-        let creds: serde_json::Value = serde_json::from_str(credentials_str).map_err(|_| ())?;
-        let username = creds.get("username").ok_or(())?.as_str().ok_or(())?;
-        let password = creds.get("password").ok_or(())?.as_str().ok_or(())?;
-
+    if let (Some(AccountCredentials { username, password }), Some(server_url)) =
+        (credentials, &update_data.server_url)
+    {
         let response = match crate::integrations::greader::GReaderClient::login(
-            server_url, username, password,
+            server_url, &username, &password,
         )
         .await
         {

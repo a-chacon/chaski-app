@@ -51,9 +51,8 @@ const EditAccountModal: React.FC<EditAccountModalProps> = ({
 
     try {
       const updated = await updateAccount(account.id!, {
-        credentials: JSON.stringify(credentials),
         server_url: serverUrl,
-      });
+      }, credentials);
       addNotification(
         t("accounts:accountUpdated"),
         t("accounts:accountUpdatedBody"),
@@ -68,11 +67,6 @@ const EditAccountModal: React.FC<EditAccountModalProps> = ({
       setIsSubmitting(false);
     }
   };
-
-  const existingUsername =
-    typeof account.credentials === "object"
-      ? account.credentials?.username ?? ""
-      : "";
 
   const existingServer = account.server_url ?? "";
 
@@ -105,7 +99,6 @@ const EditAccountModal: React.FC<EditAccountModalProps> = ({
                   labelPlacement="outside"
                   name="username"
                   placeholder={t("accounts:usernamePlaceholder")}
-                  defaultValue={existingUsername}
                   type="text"
                   errorMessage={t("accounts:usernameError")}
                 />

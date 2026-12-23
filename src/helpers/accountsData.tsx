@@ -1,4 +1,4 @@
-import { AccountInterface } from "../interfaces";
+import { AccountCredentials, AccountInterface } from "../interfaces";
 import { invoke } from "@tauri-apps/api/core";
 
 export const indexAccounts = async () => {
@@ -37,18 +37,6 @@ export const fullSync = async (accountId: number): Promise<void> => {
   }
 };
 
-const parseCredentials = (credentials: string | object) => {
-  if (typeof credentials === 'string') {
-    try {
-      return JSON.parse(credentials)
-    } catch (error) {
-      console.error('Error parsing credentials:', error)
-      return {}
-    }
-  }
-  return credentials
-}
-
 export const showAccount = async (accountId: number): Promise<AccountInterface> => {
   try {
     const message = await invoke<string>("show_account", {
@@ -65,11 +53,6 @@ export const showAccount = async (accountId: number): Promise<AccountInterface> 
       throw new Error("Account data not found in response");
     }
 
-    if (response.data.credentials) {
-      response.data.credentials = parseCredentials(response.data.credentials)
-    }
-
-    console.log(response.data)
     return response.data;
   } catch (error) {
     console.error("Error fetching account:", error);
@@ -96,14 +79,13 @@ export const deleteAccount = async (accountId: number): Promise<void> => {
 
 export const updateAccount = async (accountId: number, updateData: {
   name?: string;
-  auth_token?: string;
-  credentials?: string;
   server_url?: string;
-}): Promise<AccountInterface> => {
+}, credentials: AccountCredentials): Promise<AccountInterface> => {
   try {
     const message = await invoke<string>("update_account", {
       accountId,
       updateData,
+      credentials,
     });
 
     const response: CommandResponse = JSON.parse(message);
@@ -119,17 +101,11 @@ export const updateAccount = async (accountId: number, updateData: {
   }
 };
 
-export const createAccount = async (account: AccountInterface): Promise<AccountInterface> => {
+export const createAccount = async (account: AccountInterface, credentials?: AccountCredentials): Promise<AccountInterface> => {
   try {
-    const accountToCreate = {
-      ...account,
-      credentials: typeof account.credentials === 'object' ?
-        JSON.stringify(account.credentials) :
-        account.credentials
-    };
-
     const message = await invoke<string>("create_account", {
-      newAccount: accountToCreate,
+      newAccount: account,
+      credentials,
     });
 
     const response: CommandResponse = JSON.parse(message);

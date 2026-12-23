@@ -15,7 +15,7 @@ interface FeedMenuProps {
 
 export default function FeedMenu({ iconSize = 18, handleFoldAll, handleUnfoldAll }: FeedMenuProps) {
   const { t } = useTranslation("sidebar");
-  const { currentAccount } = useAppContext();
+  const { currentAccount, isMobile } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
   const hideRead = useHideReadFeeds();
   const [isImporting, setIsImporting] = useState(false);
@@ -74,7 +74,7 @@ export default function FeedMenu({ iconSize = 18, handleFoldAll, handleUnfoldAll
         </div>
       </Tooltip>
       <PopoverContent>
-        <div className="flex flex-col gap-1 p-1 w-44">
+        <div className={`flex flex-col gap-1 p-1 ${isMobile ? "w-64" : "w-44"}`}>
           <Button
             variant="light"
             className="justify-start"

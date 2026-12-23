@@ -1,12 +1,12 @@
 import {
   Button,
-  Modal,
   ModalContent,
   ModalHeader,
   ModalBody,
   ModalFooter,
   Input,
 } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { renameFolder, deleteFolder } from "../helpers/foldersData";

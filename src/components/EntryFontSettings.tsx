@@ -28,7 +28,9 @@ const EntryFontSettings: React.FC<EntryFontSettingsProps> = ({
     handleSetCurrentFontSize,
     currentFontSpace,
     handleSetCurrentFontSpace,
+    isMobile,
   } = useAppContext();
+  const controlSize = isMobile ? "md" : "sm";
 
   const [spacing, setSpacing] = useState(currentFontSpace);
 
@@ -51,16 +53,16 @@ const EntryFontSettings: React.FC<EntryFontSettingsProps> = ({
           <RiFontSize size={iconSize} />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="p-3 items-stretch gap-3 w-72">
+      <PopoverContent className={`p-3 items-stretch gap-3 ${isMobile ? "w-[calc(100vw-2rem)] max-w-sm" : "w-72"}`}>
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-semibold uppercase text-foreground-500">
             {t("configurations:look.text")}
           </span>
-          <div className="flex flex-col gap-1 max-h-48 overflow-y-auto pr-1">
+          <div className="flex flex-col gap-1 max-h-[40dvh] overflow-y-auto pr-1">
             {fonts.map((font) => (
               <Button
                 key={font.key}
-                size="sm"
+                size={controlSize}
                 variant={currentFont === font.key ? "flat" : "light"}
                 color={currentFont === font.key ? "primary" : "default"}
                 className={`justify-start shrink-0 ${font.key}`}
@@ -76,7 +78,7 @@ const EntryFontSettings: React.FC<EntryFontSettingsProps> = ({
         <div className="flex items-center justify-between gap-2">
           <Button
             isIconOnly
-            size="sm"
+            size={controlSize}
             variant="flat"
             aria-label={t("entries:decreaseFontSize")}
             isDisabled={currentFontSize <= MIN_FONT_SIZE}
@@ -87,7 +89,7 @@ const EntryFontSettings: React.FC<EntryFontSettingsProps> = ({
           <span className="text-sm font-medium tabular-nums">{currentFontSize}px</span>
           <Button
             isIconOnly
-            size="sm"
+            size={controlSize}
             variant="flat"
             aria-label={t("entries:increaseFontSize")}
             isDisabled={currentFontSize >= MAX_FONT_SIZE}
@@ -101,7 +103,7 @@ const EntryFontSettings: React.FC<EntryFontSettingsProps> = ({
 
         <Slider
           label={t("configurations:look.fontSpace")}
-          size="sm"
+          size={isMobile ? "md" : "sm"}
           color="primary"
           step={0.01}
           maxValue={0.1}

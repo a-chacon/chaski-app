@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Modal,
   ModalContent,
   ModalHeader,
   ModalBody,
@@ -8,6 +7,7 @@ import {
   Form,
   Input,
 } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 import { RiEyeLine, RiEyeOffLine } from "@remixicon/react";
 import { AccountInterface } from "../interfaces";
 import { updateAccount } from "../helpers/accountsData";

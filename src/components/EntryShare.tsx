@@ -9,7 +9,6 @@ import {
 } from "@remixicon/react";
 import { EntryInterface } from "../interfaces";
 import {
-  Modal,
   ModalContent,
   ModalHeader,
   ModalBody,
@@ -21,6 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 import { useState } from "react";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useNotification } from "../NotificationContext";
@@ -43,7 +43,8 @@ const EntryShare: React.FC<EntryShareProps> = ({
 }) => {
   const { t } = useTranslation(["share", "common"]);
   const { addNotification } = useNotification();
-  const { isMobilePlatform } = useAppContext();
+  const { isMobilePlatform, isMobile } = useAppContext();
+  const itemSize = isMobile ? "md" : "sm";
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const { title, description } = entry;
@@ -115,9 +116,9 @@ const EntryShare: React.FC<EntryShareProps> = ({
             <RiShareLine size={iconSize} />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="p-2 items-stretch gap-1 w-56">
+        <PopoverContent className={`p-2 items-stretch gap-1 ${isMobile ? "w-64" : "w-56"}`}>
           <Button
-            size="sm"
+            size={itemSize}
             variant="light"
             className="justify-start"
             startContent={<RiMastodonFill className="w-5 h-5" />}
@@ -136,7 +137,7 @@ const EntryShare: React.FC<EntryShareProps> = ({
               href={s.href}
               target="_blank"
               rel="noopener noreferrer"
-              size="sm"
+              size={itemSize}
               variant="light"
               className="justify-start"
               startContent={s.icon}
@@ -147,7 +148,7 @@ const EntryShare: React.FC<EntryShareProps> = ({
             </Button>
           ))}
           <Button
-            size="sm"
+            size={itemSize}
             variant="light"
             className="justify-start"
             startContent={<RiLinkUnlink className="w-5 h-5" />}

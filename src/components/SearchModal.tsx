@@ -1,6 +1,5 @@
 import {
   Input,
-  Modal,
   ModalContent,
   ModalHeader,
   ModalBody,
@@ -9,6 +8,7 @@ import {
   Button,
   useDisclosure,
 } from "@heroui/react";
+import Modal from "./ResponsiveModal";
 import { RiSearchLine, RiCloseLine, RiSearch2Line } from "@remixicon/react";
 import { useEffect, useState } from "react";
 import { fullTextSearch } from "../helpers/searchData";

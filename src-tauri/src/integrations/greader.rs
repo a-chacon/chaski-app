@@ -1,5 +1,5 @@
 use crate::models::{Feed, NewEntry, NewFeed};
-use reqwest::Client;
+use reqwest::{header::LOCATION, redirect::Policy, Client, Response, Url};
 use serde::Deserialize;
 use std::collections::HashMap;
 
@@ -70,22 +70,59 @@ pub struct GReaderClient {
     pub auth_token: String,
 }
 
+const MAX_LOGIN_REDIRECTS: usize = 5;
+
 impl GReaderClient {
     // ── Auth ─────────────────────────────────────────────────────────────────
 
-    pub async fn login(server_url: &str, username: &str, password: &str) -> Result<Self, String> {
-        let client = Client::new();
-
-        let login_url = format!(
-            "{}/accounts/ClientLogin?Email={}&Passwd={}",
-            server_url, username, password
-        );
-
-        let response = client
-            .post(&login_url)
-            .send()
-            .await
+    /// Posts the login, and posts it again when the server redirects, for example to https.
+    /// reqwest would drop the form after a 301 or 302, or send it to another host after a 307.
+    async fn send_login(
+        server_url: &str,
+        username: &str,
+        password: &str,
+    ) -> Result<Response, String> {
+        let client = Client::builder()
+            .redirect(Policy::none())
+            .build()
             .map_err(|e| format!("API request failed: {}", e))?;
+        let mut url = Url::parse(&format!("{}/accounts/ClientLogin", server_url))
+            .map_err(|e| format!("Invalid server URL: {}", e))?;
+
+        for _ in 0..=MAX_LOGIN_REDIRECTS {
+            let response = client
+                .post(url.clone())
+                .form(&[("Email", username), ("Passwd", password)])
+                .send()
+                .await
+                .map_err(|e| format!("API request failed: {}", e.without_url()))?;
+
+            if !matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
+                return Ok(response);
+            }
+
+            let target = response
+                .headers()
+                .get(LOCATION)
+                .and_then(|location| location.to_str().ok())
+                .and_then(|location| url.join(location).ok())
+                .ok_or("The server sent a redirect without a valid address")?;
+            let upgrade =
+                target.host() == url.host() && url.scheme() == "http" && target.scheme() == "https";
+            if target.origin() != url.origin() && !upgrade {
+                return Err(
+                    "The server redirects the login to another address. Enter the final address of the server"
+                        .to_string(),
+                );
+            }
+            url = target;
+        }
+
+        Err("The server redirects the login too many times".to_string())
+    }
+
+    pub async fn login(server_url: &str, username: &str, password: &str) -> Result<Self, String> {
+        let response = Self::send_login(server_url, username, password).await?;
 
         if !response.status().is_success() {
             return Err(format!("Login failed with status: {}", response.status()));
@@ -108,11 +145,7 @@ impl GReaderClient {
             .ok_or("Missing Auth token in response")?
             .to_string();
 
-        Ok(Self {
-            client,
-            server_url: server_url.to_string(),
-            auth_token,
-        })
+        Self::new(server_url.to_string(), auth_token)
     }
 
     pub fn new(server_url: String, auth_token: String) -> Result<Self, String> {
@@ -680,5 +713,112 @@ pub fn greader_item_to_new_entry(item: &GReaderItem, feed_id: i32) -> NewEntry {
         entry_type: String::from("entry"),
         media_content_url: None,
         media_content_type: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    /// Answers one request per response, and returns the requests
+    fn serve(
+        listener: TcpListener,
+        responses: Vec<String>,
+    ) -> std::thread::JoinHandle<Vec<String>> {
+        std::thread::spawn(move || {
+            responses
+                .iter()
+                .map(|response| {
+                    let (mut stream, _) = listener.accept().unwrap();
+                    let mut request = String::new();
+                    let mut buf = [0; 4096];
+                    while !request.contains("Passwd=") {
+                        let n = stream.read(&mut buf).unwrap();
+                        assert!(n > 0, "no password in {request}");
+                        request.push_str(&String::from_utf8_lossy(&buf[..n]));
+                    }
+                    stream.write_all(response.as_bytes()).unwrap();
+                    request
+                })
+                .collect()
+        })
+    }
+
+    fn listen() -> (TcpListener, String) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        (listener, url)
+    }
+
+    fn redirect(status: u16, location: &str) -> String {
+        format!("HTTP/1.1 {status} Redirect\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+    }
+
+    const LOGGED_IN: &str =
+        "HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nAuth=abc\n";
+
+    #[tokio::test]
+    async fn login_sends_the_credentials_in_the_body() {
+        let (listener, url) = listen();
+        let server = serve(listener, vec![LOGGED_IN.to_string()]);
+
+        let client = GReaderClient::login(&url, "me", "p&ss=1").await.unwrap();
+        let requests = server.join().unwrap();
+
+        assert_eq!(client.auth_token, "abc");
+        assert!(requests[0].starts_with("POST /accounts/ClientLogin HTTP/1.1"));
+        assert!(requests[0].ends_with("Email=me&Passwd=p%26ss%3D1"));
+    }
+
+    #[tokio::test]
+    async fn login_is_sent_again_after_a_redirect_in_the_same_server() {
+        for status in [301, 302, 303, 307, 308] {
+            let (listener, url) = listen();
+            let responses = vec![redirect(status, "/api/login"), LOGGED_IN.to_string()];
+            let server = serve(listener, responses);
+
+            let client = GReaderClient::login(&url, "me", "hunter2").await.unwrap();
+            let requests = server.join().unwrap();
+
+            assert_eq!(client.auth_token, "abc");
+            assert!(requests[1].starts_with("POST /api/login HTTP/1.1"));
+            assert!(requests[1].ends_with("Email=me&Passwd=hunter2"));
+        }
+    }
+
+    #[tokio::test]
+    async fn login_is_not_sent_to_another_server() {
+        for host in ["localhost", "127.0.0.1"] {
+            let (other, _) = listen();
+            other.set_nonblocking(true).unwrap();
+            let port = other.local_addr().unwrap().port();
+            let (listener, url) = listen();
+            let server = serve(
+                listener,
+                vec![redirect(307, &format!("http://{host}:{port}/"))],
+            );
+
+            let error = GReaderClient::login(&url, "me", "hunter2")
+                .await
+                .err()
+                .unwrap();
+            server.join().unwrap();
+
+            assert!(error.contains("another address"), "{error}");
+            assert!(!error.contains("hunter2"), "{error}");
+            assert!(other.accept().is_err(), "{host} got a request");
+        }
+    }
+
+    #[tokio::test]
+    async fn failed_login_does_not_show_the_password() {
+        let error = GReaderClient::login("http://127.0.0.1:1", "me", "hunter2")
+            .await
+            .err()
+            .unwrap();
+
+        assert!(!error.contains("hunter2"), "{error}");
     }
 }

@@ -110,8 +110,8 @@ pub async fn export_opml(
 }
 
 #[command]
-pub async fn get_env(name: &str) -> Result<String, ()> {
-    Ok(std::env::var(String::from(name)).unwrap_or(String::from("")))
+pub async fn is_appimage() -> bool {
+    std::env::var_os("APPIMAGE").is_some_and(|path| !path.is_empty())
 }
 
 #[command]

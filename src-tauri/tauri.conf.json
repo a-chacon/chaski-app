@@ -38,7 +38,7 @@
     }
   },
   "app": {
-    "withGlobalTauri": true,
+    "withGlobalTauri": false,
     "windows": [
       {
         "title": "Chaski",
@@ -52,7 +52,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "script-src 'self' https://tally.so/widgets/embed.js; frame-src http: https:; object-src 'none'; base-uri 'none'; form-action 'none'"
     }
   }
 }

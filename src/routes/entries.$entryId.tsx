@@ -15,11 +15,23 @@ import { Button, Spinner, Tooltip } from "@heroui/react";
 import { getEntry, scrapeEntry, updateEntryAsRead } from "../helpers/entriesData";
 import { useAppContext } from "../AppContext";
 import { useTranslation } from 'react-i18next';
-import { sanitizeUrl, resolveUrl, resolveSrcSet } from "../helpers/sanitizeUrl";
+import { sanitizeUrl, resolveUrl, resolveSrcSet, externalPageUrl } from "../helpers/sanitizeUrl";
 import ErrorBoundary, { ErrorMessage } from "../components/ErrorBoundary";
 
-const MEDIA_TAGS = new Set(["img", "source", "video", "audio", "iframe"]);
+const MEDIA_TAGS = new Set(["img", "source", "video", "audio"]);
 const VOID_TAGS = new Set(["img", "source"]);
+// Not needed to read an article
+const BLOCKED_TAGS = new Set(["script", "embed", "frame", "base", "meta", "link"]);
+// What an embedded page may be allowed to use, if the article asks for it
+const FRAME_FEATURES = new Set(["autoplay", "encrypted-media", "picture-in-picture", "fullscreen"]);
+
+/** Keeps only the names, so that each feature is limited to the page in `src`. */
+const filterFrameFeatures = (allow = "") =>
+  allow
+    .split(";")
+    .map((feature) => feature.trim().split(/\s+/)[0].toLowerCase())
+    .filter((name) => FRAME_FEATURES.has(name))
+    .join("; ") || undefined;
 
 export const Route = createFileRoute("/entries/$entryId")({
   // Load before rendering: the router restores the scroll position on the first render
@@ -97,8 +109,34 @@ function Entry() {
 
   const parseOptions: HTMLReactParserOptions = {
     replace(node) {
+      if (node instanceof Element) {
+        if (BLOCKED_TAGS.has(node.name)) return <></>;
+        // React ignores these, except on custom elements and elements with an `is` attribute
+        for (const name of Object.keys(node.attribs)) {
+          if (/^on/i.test(name)) delete node.attribs[name];
+        }
+      }
       if (node instanceof Element && node.name === "h1") {
         return <></>;
+      }
+      // Only the fallback content of an object
+      if (node instanceof Element && node.name === "object") {
+        return <>{domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions)}</>;
+      }
+      // Embedded web pages, such as videos
+      if (node instanceof Element && node.name === "iframe") {
+        const src = externalPageUrl(resolveUrl(node.attribs.src, baseUrl));
+        if (!src) return <></>;
+        const { width, height, title, style, loading, referrerpolicy } = node.attribs;
+        return (
+          <iframe
+            {...attributesToProps({ width, height, title, style, loading, referrerpolicy })}
+            src={src}
+            allow={filterFrameFeatures(node.attribs.allow)}
+            allowFullScreen
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
+          />
+        );
       }
       if (node instanceof Element && MEDIA_TAGS.has(node.name)) {
         const props: Record<string, unknown> = attributesToProps(node.attribs);

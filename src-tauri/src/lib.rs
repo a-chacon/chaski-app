@@ -216,7 +216,7 @@ pub fn run() {
             commands::entries::update_all_read_later_as_read,
             commands::feeds::collect_feed_content,
             commands::utils::full_text_search,
-            commands::utils::get_env,
+            commands::utils::is_appimage,
             commands::utils::is_flatpak,
             commands::filters::create_filter,
             commands::filters::update_filter,

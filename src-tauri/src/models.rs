@@ -417,8 +417,8 @@ impl NewEntry {
             link: item.link.unwrap_or_else(|| fallback_link.to_string()),
             thumbnail,
             pub_date: parse_rfc822_to_naive_datetime(item.pub_date),
-            description: crate::core::common::remove_html_tags(item.description),
-            content: item.content.clone(),
+            description: crate::core::common::remove_html_tags(item.description.clone()),
+            content: item.content.or(item.description),
             read_later: 0,
             read: 0,
             hide: 0,
@@ -440,6 +440,7 @@ impl NewEntry {
             .published
             .map(|dt| dt.naive_utc())
             .or(Some(entry.updated.naive_utc()));
+        let summary = Some(entry.summary.unwrap_or_default().value);
 
         Some(NewEntry {
             feed_id: 0,
@@ -447,10 +448,8 @@ impl NewEntry {
             link,
             thumbnail: None,
             pub_date,
-            description: crate::core::common::remove_html_tags(
-                Some(entry.summary.unwrap_or_default().value).clone(),
-            ),
-            content: entry.content.and_then(|content| content.value),
+            description: crate::core::common::remove_html_tags(summary.clone()),
+            content: entry.content.and_then(|content| content.value).or(summary),
             read_later: 0,
             read: 0,
             hide: 0,

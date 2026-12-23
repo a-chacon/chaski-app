@@ -21,7 +21,9 @@ import ErrorBoundary, { ErrorMessage } from "../components/ErrorBoundary";
 const MEDIA_TAGS = new Set(["img", "source", "video", "audio"]);
 const VOID_TAGS = new Set(["img", "source"]);
 // Not needed to read an article
-const BLOCKED_TAGS = new Set(["script", "embed", "frame", "base", "meta", "link"]);
+const BLOCKED_TAGS = new Set(["script", "embed", "frame", "base", "meta", "link", "style"]);
+// These open an element above the whole app, where the article wrapper cannot contain it
+const BLOCKED_ATTRIBS = new Set(["popover", "commandfor"]);
 // What an embedded page may be allowed to use, if the article asks for it
 const FRAME_FEATURES = new Set(["autoplay", "encrypted-media", "picture-in-picture", "fullscreen"]);
 
@@ -111,9 +113,9 @@ function Entry() {
     replace(node) {
       if (node instanceof Element) {
         if (BLOCKED_TAGS.has(node.name)) return <></>;
-        // React ignores these, except on custom elements and elements with an `is` attribute
+        // React ignores the `on*` ones, except on custom elements and elements with an `is` attribute
         for (const name of Object.keys(node.attribs)) {
-          if (/^on/i.test(name)) delete node.attribs[name];
+          if (/^on/i.test(name) || BLOCKED_ATTRIBS.has(name)) delete node.attribs[name];
         }
       }
       if (node instanceof Element && node.name === "h1") {
@@ -263,7 +265,8 @@ function Entry() {
               </div>
 
 
-              <div className={`prose md:prose-lg max-w-none text-foreground prose-a:text-foreground mx-auto w-full min-w-0 overflow-hidden [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto [&_img]:max-w-full [&_iframe]:max-w-full ${isDarkTheme(currentTheme) ? 'prose-invert' : ''}`}>
+              {/* `contain-paint` keeps fixed and absolute elements of the article inside of it */}
+              <div className={`prose md:prose-lg max-w-none text-foreground prose-a:text-foreground mx-auto w-full min-w-0 overflow-hidden contain-paint [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto [&_img]:max-w-full [&_iframe]:max-w-full ${isDarkTheme(currentTheme) ? 'prose-invert' : ''}`}>
                 <ErrorBoundary resetKey={`${entry.id}-${entry.content}`} title={t('common:errorContentTitle')}>
                   <p className="py-6 line-clamp-3">
                     {parse(entry.description || "", parseOptions)}

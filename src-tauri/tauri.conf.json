@@ -52,7 +52,7 @@
       }
     ],
     "security": {
-      "csp": "script-src 'self' https://tally.so/widgets/embed.js; frame-src http: https:; object-src 'none'; base-uri 'none'; form-action 'none'"
+      "csp": "script-src 'self'; frame-src http: https:; object-src 'none'; base-uri 'none'; form-action 'none'"
     }
   }
 }

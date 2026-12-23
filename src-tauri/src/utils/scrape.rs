@@ -1,9 +1,14 @@
 use crate::models::{Feed, NewEntry, ScrapedFeed};
 use chrono::NaiveDateTime;
+use encoding_rs::{Encoding, UTF_8};
 use futures_util::{stream, StreamExt};
 use readabilityrs::Readability;
+use regex::Regex;
 use reqwest::{
-    header::{HeaderMap, HeaderValue, ACCEPT, CACHE_CONTROL, CONNECTION, REFERER, USER_AGENT},
+    header::{
+        HeaderMap, HeaderValue, ACCEPT, CACHE_CONTROL, CONNECTION, CONTENT_TYPE, REFERER,
+        USER_AGENT,
+    },
     redirect::Policy,
     Client, Url,
 };
@@ -401,7 +406,7 @@ pub async fn scrape_feed_entries(feed: &Feed) -> Result<Vec<NewEntry>, ()> {
     Ok(new_entries)
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct EntryContentData {
     pub title: Option<String>,
     pub description: Option<String>,
@@ -410,36 +415,82 @@ pub struct EntryContentData {
 
 pub async fn scrape_entry_content(url: &str) -> Result<EntryContentData, Box<dyn Error>> {
     let client = create_async_client()?;
-    let response = client.get(url).send().await?;
+    let response = client.get(url).send().await?.error_for_status()?;
 
-    if !response.status().is_success() {
-        return Ok(EntryContentData {
-            title: None,
-            description: None,
-            content: None,
-        });
+    let content_type = response
+        .headers()
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .to_string();
+
+    if !is_web_page(&content_type) {
+        return Ok(EntryContentData::default());
     }
 
-    let body = response.text().await?;
-    let readability = Readability::new(&body, None, None)?;
+    read_page(&response.bytes().await?, &content_type)
+}
 
-    if let Some(article) = readability.parse() {
-        let title = article.title;
-        let description = article.excerpt;
-        let content = article.content;
+fn is_web_page(content_type: &str) -> bool {
+    let content_type = content_type.to_ascii_lowercase();
 
-        return Ok(EntryContentData {
-            title,
-            description,
-            content,
-        });
+    // XHTML may come as plain XML
+    ["html", "text/xml", "application/xml"]
+        .iter()
+        .any(|kind| content_type.is_empty() || content_type.contains(kind))
+}
+
+fn find_charset(pattern: &str, text: &str) -> Option<&'static Encoding> {
+    let label = Regex::new(pattern).unwrap().captures(text)?.get(1)?;
+    Encoding::for_label(label.as_str().as_bytes())
+}
+
+/// The charset of the `<meta>` tag or the XML declaration.
+fn declared_charset(body: &str) -> Option<&'static Encoding> {
+    let selector = Selector::parse("meta").unwrap();
+
+    Html::parse_document(body)
+        .select(&selector)
+        .find_map(|meta| match meta.attr("charset") {
+            Some(charset) => Encoding::for_label(charset.as_bytes()),
+            None => meta
+                .attr("http-equiv")
+                .filter(|name| name.eq_ignore_ascii_case("content-type"))
+                .and_then(|_| find_charset(CHARSET, meta.attr("content")?)),
+        })
+        .or_else(|| find_charset(r#"^\s*<\?xml[^>]*encoding\s*=\s*["']([\w-]+)"#, body))
+        // It could be read as ASCII, so it isn't UTF-16 whatever it says
+        .map(Encoding::output_encoding)
+}
+
+const CHARSET: &str = r#"(?i)charset\s*=\s*["']?([\w-]+)"#;
+
+/// Decodes the page with the charset of the header or else the one it declares, as browsers do.
+fn decode_page(body: &[u8], content_type: &str) -> String {
+    let encoding = find_charset(CHARSET, content_type)
+        .or_else(|| declared_charset(&String::from_utf8_lossy(body)))
+        .unwrap_or(UTF_8);
+
+    encoding.decode(body).0.into_owned()
+}
+
+fn read_page(body: &[u8], content_type: &str) -> Result<EntryContentData, Box<dyn Error>> {
+    let body = decode_page(body, content_type);
+
+    // Entries without a link have the one of their feed
+    if is_feed_body(&body) {
+        return Ok(EntryContentData::default());
     }
 
-    Ok(EntryContentData {
-        title: None,
-        description: None,
-        content: None,
-    })
+    let article = Readability::new(&body, None, None)?.parse();
+
+    Ok(article
+        .map(|article| EntryContentData {
+            title: article.title,
+            description: article.excerpt,
+            content: article.content,
+        })
+        .unwrap_or_default())
 }
 
 #[cfg(test)]
@@ -496,5 +547,70 @@ mod tests {
         ));
         assert!(!is_feed_body("<feedback-form>"));
         assert!(!is_feed_body("<!-- <rss>"));
+    }
+
+    const ARTICLE: &str = "<p>El niño comió piñas en la montaña, según contó su madre. \
+        Después volvió a casa caminando, sin prisa, por el camino más largo de todos.</p>";
+
+    fn page(head: &str) -> String {
+        let text = ARTICLE.repeat(8);
+        format!("<html><head>{head}<title>Año</title></head><body><article>{text}</article></body></html>")
+    }
+
+    #[test]
+    fn reads_pages_that_are_not_utf_8() {
+        let latin1 = |text: String| text.chars().map(|c| c as u8).collect::<Vec<u8>>();
+        let content =
+            |body: &[u8], content_type| read_page(body, content_type).unwrap().content.unwrap();
+        let meta = r#"<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">"#;
+
+        for text in [
+            content(&latin1(page("")), "text/html; charset=iso-8859-1"),
+            content(&latin1(page(meta)), "text/html"),
+            content(
+                &latin1(page(r#"<meta data-x="1" charset="latin1">"#)),
+                "",
+            ),
+            content(
+                &latin1(format!(
+                    r#"<?xml version="1.0" encoding="iso-8859-1"?>{}"#,
+                    page("")
+                )),
+                "application/xml",
+            ),
+            // The header wins, and scripts and descriptions don't count
+            content(page(meta).as_bytes(), "text/html; charset=\"utf-8\""),
+            content(
+                page(r#"<script charset="latin1"></script><meta name="description" content="Why charset=latin1 fails">"#)
+                    .as_bytes(),
+                "text/html",
+            ),
+        ] {
+            assert!(text.contains("El niño comió piñas"), "{text}");
+        }
+    }
+
+    #[test]
+    fn reads_only_web_pages() {
+        let item = format!(
+            "<item><description><![CDATA[{}]]></description></item>",
+            ARTICLE.repeat(8)
+        );
+        let feed = format!("<?xml version=\"1.0\"?><rss><channel>{item}{item}</channel></rss>");
+
+        let page = read_page(feed.as_bytes(), "text/html").unwrap();
+        assert!(page.content.is_none());
+
+        for content_type in [
+            "",
+            "text/html; charset=utf-8",
+            "application/xhtml+xml",
+            "application/xml",
+        ] {
+            assert!(is_web_page(content_type));
+        }
+        for content_type in ["application/rss+xml", "application/pdf", "audio/mpeg"] {
+            assert!(!is_web_page(content_type));
+        }
     }
 }

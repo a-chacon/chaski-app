@@ -16,9 +16,9 @@ import {
   indexConfigurations,
   updateConfiguration,
 } from "../../helpers/configurationsData";
-import { NotificationProvider, useNotification } from "../../NotificationContext";
+import { NotificationProvider } from "../../NotificationContext";
 import { Alert, Button } from "@heroui/react";
-import updater from "../../helpers/updater";
+import watchForUpdates from "../../helpers/updater";
 import { KeyboardProvider } from "../../keyboard/KeyboardProvider";
 import { type as osType } from "@tauri-apps/plugin-os";
 import { useSwipeNavigation } from "../../hooks/useSwipeNavigation";
@@ -44,12 +44,14 @@ interface OpmlImportProgressPayload {
 }
 
 const UpdaterBootstrap: React.FC<{ isMobilePlatform: boolean }> = ({ isMobilePlatform }) => {
-  const { addNotification } = useNotification();
-
   useEffect(() => {
     if (isMobilePlatform) return;
-    updater(addNotification);
-  }, [addNotification, isMobilePlatform]);
+    // The Rust side checks on a timer; this only listens for what it finds.
+    const unlisten = watchForUpdates();
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, [isMobilePlatform]);
 
   return null;
 };

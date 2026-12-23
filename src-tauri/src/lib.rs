@@ -182,6 +182,11 @@ pub fn run() {
                     window.show()?;
                 }
             }
+            // Flatpak is updated through its own store.
+            #[cfg(desktop)]
+            if !is_flatpak {
+                commands::updates::spawn_update_check_loop(app.handle().clone(), autostarted);
+            }
             let handler_clone_for_feeds = app.handle().clone();
             feeds::spawn_feeds_update_loop(handler_clone_for_feeds);
 
@@ -235,7 +240,10 @@ pub fn run() {
             commands::accounts::show_account,
             commands::accounts::destroy_account,
             commands::accounts::update_account,
-            commands::logs::get_log_content
+            commands::logs::get_log_content,
+            commands::updates::pending_update,
+            commands::updates::download_update,
+            commands::updates::install_update
         ])
         .build(ctx)
         .expect("error while building tauri application")

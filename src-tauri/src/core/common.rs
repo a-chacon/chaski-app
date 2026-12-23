@@ -14,6 +14,11 @@ pub fn parse_date_to_utc(pub_date: &str) -> Option<DateTime<Utc>> {
         return Some(dt.with_timezone(&Utc));
     }
 
+    // `dc:date` may leave out the seconds.
+    if let Ok(dt) = DateTime::parse_from_str(date_str, "%Y-%m-%dT%H:%M%z") {
+        return Some(dt.with_timezone(&Utc));
+    }
+
     // Normalize timezone abbreviations often seen in RSS (e.g. "UTC", "GMT").
     let normalized = date_str
         .strip_suffix(" UTC")

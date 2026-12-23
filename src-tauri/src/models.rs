@@ -285,13 +285,17 @@ impl ScrapedFeed {
     }
 }
 
+/// The `pubDate` of an item, or the `dc:date` that RSS 1.0 uses instead.
+fn item_date(item: &rss::Item) -> Option<DateTime<Utc>> {
+    let dc_date = || item.dublin_core_ext()?.dates().first().map(String::as_str);
+
+    item.pub_date().or_else(dc_date).and_then(parse_date_to_utc)
+}
+
 impl From<&rss::Channel> for NewFeed {
     fn from(channel: &rss::Channel) -> Self {
-        let entries_pub_dates: Vec<DateTime<Utc>> = channel
-            .items
-            .iter()
-            .filter_map(|entry| entry.pub_date.as_deref().and_then(parse_date_to_utc))
-            .collect();
+        let entries_pub_dates: Vec<DateTime<Utc>> =
+            channel.items.iter().filter_map(item_date).collect();
 
         let update_interval = calculate_default_fetch_interval(&entries_pub_dates, 30, 1440);
 
@@ -388,6 +392,8 @@ impl NewEntry {
         let mut media_content_type = Some(String::from("image/png"));
         let mut thumbnail = None;
 
+        let pub_date = item_date(&item).map(|date| date.naive_utc());
+
         let extensions = item.extensions();
         if let Some(media_map) = extensions.get("media") {
             // Check for media:content
@@ -416,7 +422,7 @@ impl NewEntry {
             title: item.title,
             link: item.link.unwrap_or_else(|| fallback_link.to_string()),
             thumbnail,
-            pub_date: parse_rfc822_to_naive_datetime(item.pub_date),
+            pub_date,
             description: crate::core::common::remove_html_tags(item.description),
             content: item.content.clone(),
             read_later: 0,

@@ -21,6 +21,16 @@ import ErrorBoundary, { ErrorMessage } from "../components/ErrorBoundary";
 const MEDIA_TAGS = new Set(["img", "source", "video", "audio", "iframe"]);
 const VOID_TAGS = new Set(["img", "source"]);
 
+// Their page has no more text than the feed, so it isn't downloaded again on every visit
+const completeEntries = new Set<number>();
+
+const withStateOf = (entry: EntryInterface, { read, read_later, hide }: EntryInterface) => ({
+  ...entry,
+  read,
+  read_later,
+  hide,
+});
+
 export const Route = createFileRoute("/entries/$entryId")({
   // Load before rendering: the router restores the scroll position on the first render
   loader: async ({ params }) => {
@@ -64,7 +74,7 @@ function Entry() {
   const iconSize = isMobile ? 22 : 18;
 
   useEffect(() => {
-    if (entry?.feed?.fetch_full_content && !entry.full_content_at) {
+    if (entry?.feed?.fetch_full_content && !entry.full_content_at && !completeEntries.has(entry.id!)) {
       fetchFullEntry(entry, true);
     }
   }, []);
@@ -76,8 +86,10 @@ function Entry() {
     setIsScrapingEntry(false);
 
     const isReading = (document.getElementById("mainDiv")?.scrollTop ?? 0) > 0;
-    if (!scraped) {
-      setScrapeFailed(true);
+    if (!scraped || scraped.full_content_at === current.full_content_at) {
+      const hasText = current.content || current.description;
+      if (scraped && hasText) completeEntries.add(current.id!);
+      setScrapeFailed(!automatic || !scraped || !hasText);
     } else if (automatic && current.content && isReading) {
       // Replacing the text now would move it under the reader
       setPendingEntry(scraped);
@@ -88,6 +100,11 @@ function Entry() {
 
   const handleScrapeEntry = () => {
     if (entry) fetchFullEntry(entry);
+  };
+
+  // The answer may bring the downloaded text, which must not replace the one being read
+  const updateState = (updated: EntryInterface) => {
+    setEntry((current) => (current?.content ? withStateOf(current, updated) : { ...current, ...updated }));
   };
 
   const { history } = useRouter();
@@ -161,7 +178,7 @@ function Entry() {
             <div className="flex flex-row">
               <EntryActions
                 entry={entry}
-                setEntry={setEntry}
+                setEntry={updateState}
                 backAfterAction={true}
                 buttonSize={buttonSize}
                 iconSize={iconSize}
@@ -252,7 +269,7 @@ function Entry() {
                 </ErrorBoundary>
               </div>
               {pendingEntry && !entry.full_content_at && (
-                <Button variant="flat" size="sm" className="self-center my-6" onPress={() => setEntry(pendingEntry)}>
+                <Button variant="flat" size="sm" className="self-center my-6" onPress={() => setEntry(withStateOf(pendingEntry, entry))}>
                   {t('showFullContent')}
                 </Button>
               )}

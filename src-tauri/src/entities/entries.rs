@@ -108,12 +108,21 @@ pub fn show(entry_id: i32, app_handle: tauri::AppHandle) -> Option<EntryWithFeed
     }
 }
 
-pub fn update(entry_id: i32, entry: Entry, app_handle: tauri::AppHandle) -> Result<Entry, String> {
+/// Saves only whether the entry is read, hidden or for later.
+pub fn update_state(
+    entry_id: i32,
+    entry: &Entry,
+    app_handle: tauri::AppHandle,
+) -> Result<Entry, String> {
     let conn = &mut establish_connection(&app_handle);
 
     crate::db::with_retry(|| {
         diesel::update(entries.find(entry_id))
-            .set(entry.clone())
+            .set((
+                read.eq(entry.read),
+                read_later.eq(entry.read_later),
+                entries::hide.eq(entry.hide),
+            ))
             .returning(Entry::as_returning())
             .get_result(conn)
     })
@@ -124,7 +133,7 @@ pub fn update(entry_id: i32, entry: Entry, app_handle: tauri::AppHandle) -> Resu
 }
 
 /// Saves only the text, so that an entry marked as read or unread meanwhile stays that way.
-pub fn update_text(entry: Entry, app_handle: tauri::AppHandle) -> Result<usize, String> {
+pub fn update_text(entry: &Entry, app_handle: tauri::AppHandle) -> Result<usize, String> {
     let conn = &mut establish_connection(&app_handle);
 
     crate::db::with_retry(|| {

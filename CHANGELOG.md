@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.12.0 - 2026-12-24
+
+### Added
+
+- Option to hide feeds without new entries. ([#191](https://github.com/a-chacon/chaski-app/pull/191)) by @a-chacon
+
+### Changed
+
+- Set a stricter content security policy and narrowed app permissions. by @pguridi
+- Keep article styles inside the article content. by @pguridi
+- Simplified feedback form. by @pguridi
+- Account edit forms no longer prefill usernames from stored login data. by @pguridi
+- Adjusted popups and modals size for the mobile version. ([#190](https://github.com/a-chacon/chaski-app/pull/190)) by @a-chacon
+
+### Fixed
+
+- Google Reader account login no longer sends credentials in the URL or stores them after getting a token. Stored account credentials are removed with a secure migration and database cleanup. ([#193](https://github.com/a-chacon/chaski-app/pull/193)) by @pguridi
+- Full-text search works with single quotes, double quotes, and text that looks like SQL or FTS5 syntax. ([#192](https://github.com/a-chacon/chaski-app/pull/192)) by @pguridi
+- Image map links open in the browser. by @pguridi
+- Keyboard shortcuts keep working while a switch or slider has focus. ([#175](https://github.com/a-chacon/chaski-app/pull/175)) by @pguridi
+- The window reopens from the Dock on macOS. ([#151](https://github.com/a-chacon/chaski-app/pull/151)) by @pguridi
+- Modifier keys are shown and recorded correctly on macOS. ([#149](https://github.com/a-chacon/chaski-app/pull/149)) by @pguridi
+
 ## 0.11.0 - 2026-12-21
 
 ### Added

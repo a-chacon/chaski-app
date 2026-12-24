@@ -24,6 +24,18 @@ export function resolveUrl(url: string | undefined, base: string | undefined): s
   }
 }
 
+/** Returns the URL if it is a web page outside of the app, whose own address is http(s) on some platforms. */
+export function externalPageUrl(url: string | undefined): string | undefined {
+  try {
+    // A protocol-relative URL stays as it is when there is no base to resolve it
+    const { protocol, origin, href } = new URL((url ?? "").replace(/^\/\//, "https://"));
+    const isWebPage = protocol === "http:" || protocol === "https:";
+    return isWebPage && origin !== window.location.origin ? href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Resolves every URL in a srcset attribute against `base`. */
 export function resolveSrcSet(srcset: string | undefined, base: string | undefined): string | undefined {
   if (!srcset) return srcset;

@@ -15,11 +15,30 @@ import { Button, Spinner, Tooltip } from "@heroui/react";
 import { getEntry, scrapeEntry, updateEntryAsRead } from "../helpers/entriesData";
 import { useAppContext } from "../AppContext";
 import { useTranslation } from 'react-i18next';
-import { sanitizeUrl, resolveUrl, resolveSrcSet } from "../helpers/sanitizeUrl";
+import { sanitizeUrl, resolveUrl, resolveSrcSet, externalPageUrl } from "../helpers/sanitizeUrl";
 import ErrorBoundary, { ErrorMessage } from "../components/ErrorBoundary";
 
-const MEDIA_TAGS = new Set(["img", "source", "video", "audio", "iframe"]);
-const VOID_TAGS = new Set(["img", "source"]);
+const MEDIA_TAGS = new Set(["img", "source", "video", "audio"]);
+const VOID_TAGS = new Set(["img", "source", "area"]);
+// Their clicks open in the browser
+const LINK_TAGS = new Set(["a", "area"]);
+// Not needed to read an article
+const BLOCKED_TAGS = new Set(["script", "embed", "frame", "base", "meta", "link", "style"]);
+// These open an element above the whole app, where the article wrapper cannot contain it
+const BLOCKED_ATTRIBS = new Set(["popover", "commandfor"]);
+// What an embedded page may be allowed to use, if the article asks for it
+const FRAME_FEATURES = new Set(["autoplay", "encrypted-media", "picture-in-picture", "fullscreen"]);
+
+/** Keeps only the names, so that each feature is limited to the page in `src`. */
+const filterFrameFeatures = (allow = "") =>
+  allow
+    .split(";")
+    .map((feature) => feature.trim().split(/\s+/)[0].toLowerCase())
+    .filter((name) => FRAME_FEATURES.has(name))
+    .join("; ") || undefined;
+
+const isInMath = (node: Element): boolean =>
+  node.name === "math" || (node.parent instanceof Element && isInMath(node.parent));
 
 export const Route = createFileRoute("/entries/$entryId")({
   // Load before rendering: the router restores the scroll position on the first render
@@ -97,8 +116,40 @@ function Entry() {
 
   const parseOptions: HTMLReactParserOptions = {
     replace(node) {
+      if (node instanceof Element) {
+        if (BLOCKED_TAGS.has(node.name)) return <></>;
+        // Any MathML element can be a link, and SVG can animate the address of one
+        const { attributeName, attributename = attributeName } = node.attribs;
+        if (/href/i.test(attributename)) return <></>;
+        const keepsHref = LINK_TAGS.has(node.name) || (node.name === "image" && !isInMath(node));
+        for (const [name, value] of Object.entries(node.attribs)) {
+          // React ignores handlers, except on custom elements and elements with an `is` attribute
+          const isHandler = /^on/i.test(name);
+          const isOutsideLink = /href$/i.test(name) && !keepsHref && !value.startsWith("#");
+          if (isHandler || isOutsideLink || BLOCKED_ATTRIBS.has(name)) delete node.attribs[name];
+        }
+      }
       if (node instanceof Element && node.name === "h1") {
         return <></>;
+      }
+      // Only the fallback content of an object
+      if (node instanceof Element && node.name === "object") {
+        return <>{domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions)}</>;
+      }
+      // Embedded web pages, such as videos
+      if (node instanceof Element && node.name === "iframe") {
+        const src = externalPageUrl(resolveUrl(node.attribs.src, baseUrl));
+        if (!src) return <></>;
+        const { width, height, title, style, loading, referrerpolicy } = node.attribs;
+        return (
+          <iframe
+            {...attributesToProps({ width, height, title, style, loading, referrerpolicy })}
+            src={src}
+            allow={filterFrameFeatures(node.attribs.allow)}
+            allowFullScreen
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
+          />
+        );
       }
       if (node instanceof Element && MEDIA_TAGS.has(node.name)) {
         const props: Record<string, unknown> = attributesToProps(node.attribs);
@@ -110,25 +161,29 @@ function Entry() {
           : domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions);
         return createElement(node.name, props, children);
       }
-      if (node instanceof Element && node.name === "a") {
+      if (node instanceof Element && LINK_TAGS.has(node.name)) {
         const { href, target: _target, rel: _rel, ...attribs } = node.attribs;
         const rest = attributesToProps(attribs);
         // In-page anchors stay as they are
         if (href?.startsWith("#")) return undefined;
         const cleanHref = href ? sanitizeUrl(resolveUrl(href, baseUrl)!) : undefined;
+        const Link = node.name as "a" | "area";
         return (
-          <a
+          <Link
             {...rest}
             href={cleanHref}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => {
               e.preventDefault();
+              e.stopPropagation();
               if (cleanHref) openUrl(cleanHref).catch(console.error);
             }}
           >
-            {domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions)}
-          </a>
+            {VOID_TAGS.has(node.name)
+              ? undefined
+              : domToReact(node.children as Parameters<typeof domToReact>[0], parseOptions)}
+          </Link>
         );
       }
     },
@@ -225,7 +280,8 @@ function Entry() {
               </div>
 
 
-              <div className={`prose md:prose-lg max-w-none text-foreground prose-a:text-foreground mx-auto w-full min-w-0 overflow-hidden [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto [&_img]:max-w-full [&_iframe]:max-w-full ${isDarkTheme(currentTheme) ? 'prose-invert' : ''}`}>
+              {/* `contain-paint` keeps fixed and absolute elements of the article inside of it */}
+              <div className={`prose md:prose-lg max-w-none text-foreground prose-a:text-foreground mx-auto w-full min-w-0 overflow-hidden contain-paint [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto [&_img]:max-w-full [&_iframe]:max-w-full ${isDarkTheme(currentTheme) ? 'prose-invert' : ''}`}>
                 <ErrorBoundary resetKey={`${entry.id}-${entry.content}`} title={t('common:errorContentTitle')}>
                   <p className="py-6 line-clamp-3">
                     {parse(entry.description || "", parseOptions)}

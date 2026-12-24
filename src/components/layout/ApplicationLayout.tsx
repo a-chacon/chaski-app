@@ -23,6 +23,7 @@ import { KeyboardProvider } from "../../keyboard/KeyboardProvider";
 import { type as osType } from "@tauri-apps/plugin-os";
 import { useSwipeNavigation } from "../../hooks/useSwipeNavigation";
 import { fonts } from "../../helpers/fonts";
+import { isMacOS } from "../../helpers/platform";
 
 interface ApplicationProps {
   children: React.ReactNode;
@@ -169,7 +170,7 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
   // Desktop window that is neither maximized nor fullscreen: draw a margin + shadow
   // so the frameless transparent window stays visible over similar backgrounds.
   const [isWindowExpanded, setIsWindowExpanded] = useState(false);
-  const isFloatingWindow = isTauriApp && !isMobilePlatform && !isWindowExpanded;
+  const isFloatingWindow = isTauriApp && !isMobilePlatform && !isMacOS && !isWindowExpanded;
 
   useEffect(() => {
     if (!isTauriApp || isMobilePlatform) return;
@@ -599,7 +600,7 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
         <KeyboardProvider>
           <UpdaterBootstrap isMobilePlatform={isMobilePlatform} />
             <div className={`relative h-dvh ${isFloatingWindow ? "p-3" : ""}`}>
-                {isTauriApp && <WindowResizeHandles />}
+                {isTauriApp && !isMacOS && <WindowResizeHandles />}
                 <div className={`relative h-full bg-background overflow-hidden flex flex-col ${isFloatingWindow ? "rounded-xl shadow-[0_2px_10px_rgba(0,0,0,0.35)]" : isTauriApp && !isMobilePlatform ? "" : "rounded-2xl"}`} >
                 {isTauriApp && <WindowTitlebar />}
 

@@ -28,7 +28,8 @@ import { listen } from "@tauri-apps/api/event";
 import EditAccountModal from "./EditAccountModal";
 import { useNotification } from "../NotificationContext";
 
-import { closeWindow } from "../helpers/closeBehavior";
+import { closeWindow, quitOnCloseRequest } from "../helpers/closeBehavior";
+import { isMacOS } from "../helpers/platform";
 
 const appWindow = getCurrentWindow();
 
@@ -52,6 +53,19 @@ const WindowTitlebar: React.FC = () => {
     setSideBarOpen,
     isMobile,
   } = useAppContext();
+
+  // The traffic lights are hidden in full screen, so the toolbar doesn't need to leave room for them.
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    if (!isMacOS) return;
+    const sync = () => appWindow.isFullscreen().then(setIsFullscreen);
+    sync();
+    const unlisten = [appWindow.onResized(sync), quitOnCloseRequest()];
+    return () => {
+      unlisten.forEach((u) => u.then((f) => f()));
+    };
+  }, []);
 
   const openEditModal = (account: AccountInterface) => {
     setAccountToEdit(account);
@@ -122,7 +136,7 @@ const WindowTitlebar: React.FC = () => {
   }
 
   return (
-    <div className={`border-b border-default-200/70 bg-background/90 backdrop-blur px-1.5 flex items-center select-none gap-1 ${isMobile ? "h-14 px-3" : "h-10"}`}>
+    <div className={`border-b border-default-200/70 bg-background/90 backdrop-blur px-1.5 flex items-center select-none gap-1 ${isMobile ? "h-14 px-3" : "h-10"} ${isMacOS && !isFullscreen ? "pl-20" : ""}`}>
       <div className={`flex items-center ${isMobile ? "w-full justify-between" : ""} text-primary-500`}>
         <Tooltip content={sideBarOpen ? t("titlebar:collapseSidebar") : t("titlebar:expandSidebar")} delay={300}>
           <Button
@@ -247,7 +261,7 @@ const WindowTitlebar: React.FC = () => {
       )}
 
       <div className="flex items-center gap-1 text-primary-500">
-        {!isMobile && (
+        {!isMobile && !isMacOS && (
           <>
             <Button
               color="default"

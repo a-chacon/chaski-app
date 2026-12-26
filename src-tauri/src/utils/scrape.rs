@@ -3,7 +3,7 @@ use chrono::NaiveDateTime;
 use futures_util::{stream, StreamExt};
 use readabilityrs::Readability;
 use reqwest::{
-    header::{HeaderMap, HeaderValue, ACCEPT, CACHE_CONTROL, CONNECTION, REFERER, USER_AGENT},
+    header::{HeaderMap, HeaderValue, ACCEPT, CACHE_CONTROL, CONNECTION, USER_AGENT},
     redirect::Policy,
     Client, Url,
 };
@@ -15,14 +15,16 @@ use tokio::time::{sleep, Duration};
 
 fn build_headers() -> HeaderMap {
     let mut headers = HeaderMap::new();
-    headers.insert(USER_AGENT, HeaderValue::from_static("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.3"));
+    headers.insert(
+        USER_AGENT,
+        HeaderValue::from_static("Chaski/0.12 RSS Reader"),
+    );
     headers.insert(
         ACCEPT,
         HeaderValue::from_static(
-            "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+            "application/rss+xml,application/atom+xml,application/xml;q=0.9,text/xml;q=0.8,text/html;q=0.7,*/*;q=0.5",
         ),
     );
-    headers.insert(REFERER, HeaderValue::from_static("https://google.com/"));
     headers.insert(CONNECTION, HeaderValue::from_static("keep-alive"));
     headers.insert("DNT", HeaderValue::from_static("1"));
     headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
@@ -496,5 +498,22 @@ mod tests {
         ));
         assert!(!is_feed_body("<feedback-form>"));
         assert!(!is_feed_body("<!-- <rss>"));
+    }
+
+    #[test]
+    fn uses_feed_reader_headers() {
+        let headers = build_headers();
+
+        assert_eq!(
+            headers
+                .get(USER_AGENT)
+                .and_then(|value| value.to_str().ok()),
+            Some("Chaski/0.12 RSS Reader")
+        );
+        assert_eq!(
+            headers.get(ACCEPT).and_then(|value| value.to_str().ok()),
+            Some("application/rss+xml,application/atom+xml,application/xml;q=0.9,text/xml;q=0.8,text/html;q=0.7,*/*;q=0.5")
+        );
+        assert!(headers.get("referer").is_none());
     }
 }

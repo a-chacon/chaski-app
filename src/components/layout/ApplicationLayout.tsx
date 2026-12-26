@@ -7,11 +7,9 @@ import SideBar from "../SideBar";
 import { AppContext } from "../../AppContext";
 import { AccountInterface, ConfigurationInterface } from "../../interfaces";
 import { load } from '@tauri-apps/plugin-store';
-import FeedbackModal from "../FeedbackModal";
 import WindowTitlebar from "../WindowTitlebar";
 import WindowResizeHandles from "../WindowResizeHandles";
 import { indexAccounts } from "../../helpers/accountsData";
-import { useDisclosure } from "@heroui/react";
 import {
   indexConfigurations,
   updateConfiguration,
@@ -86,7 +84,6 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
   const [contentWidth, setContentWidth] = useState<number>(768);
   const [currentMarkAsReadOnHover, setCurrentMarkAsReadOnHover] = useState<boolean>(false);
   const [currentLanguage, setCurrentLanguage] = useState<string>("en");
-  const [showFeedbackAlert, setShowFeedbackAlert] = useState<boolean>(false);
   const [showOpmlImportAlert, setShowOpmlImportAlert] = useState<boolean>(false);
   const [isOpmlImportRunning, setIsOpmlImportRunning] = useState<boolean>(false);
   const [opmlImportProgress, setOpmlImportProgress] = useState<{
@@ -102,7 +99,6 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
     added: 0,
     errors: 0,
   });
-  const feedbackModalState = useDisclosure();
   const isTauriApp = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
   const handleSetCurrentFont = (font: string) => {
@@ -316,14 +312,9 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
     updateIsMobileStatus()
     setSideBarOpen(!isMobileViewPort());
 
-    const feedbackTimer = setTimeout(() => {
-      setShowFeedbackAlert(true);
-    }, 30 * 60 * 1000); // 30 minutes
-
     window.addEventListener("resize", updateIsMobileStatus);
     return () => {
       window.removeEventListener("resize", updateIsMobileStatus);
-      clearTimeout(feedbackTimer);
     };
   }, []);
 
@@ -668,43 +659,6 @@ const ApplicationLayout: React.FC<ApplicationProps> = ({ children }) => {
                       />
                     </div>
                   )}
-                  {showFeedbackAlert && (
-                    <div className="fixed bottom-4 right-4 z-50">
-                      <Alert
-                        color="warning"
-                        description={t('alerts:feedback.body')}
-                        endContent={
-                          <div className="flex gap-2">
-                            <Button
-                              color="warning"
-                              size="sm"
-                              variant="flat"
-                              onPress={() => {
-                                feedbackModalState.onOpen();
-                                setShowFeedbackAlert(false);
-                              }}
-                            >
-                              {t('alerts:feedback.give')}
-                            </Button>
-                            <Button
-                              color="default"
-                              size="sm"
-                              variant="flat"
-                              onPress={() => setShowFeedbackAlert(false)}
-                            >
-                              {t('common:close')}
-                            </Button>
-                          </div>
-                        }
-                        title={t('alerts:feedback.title')}
-                        variant="faded"
-                      />
-                    </div>
-                  )}
-                  <FeedbackModal
-                    isOpen={feedbackModalState.isOpen}
-                    onOpenChange={feedbackModalState.onOpenChange}
-                  />
                 </div>
               </div>
             </div>

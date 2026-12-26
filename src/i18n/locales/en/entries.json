@@ -52,5 +52,9 @@
   "removeFolder": "Remove folder",
   "editFeed": "Edit feed",
   "feedFilters": "Filters",
-  "removeFeed": "Remove feed"
+  "removeFeed": "Remove feed",
+  "emptyTitle": "No entries yet",
+  "emptyDescription": "Follow a few sources to start filling this page with fresh entries.",
+  "emptyCta": "Follow sources",
+  "loadingInitialData": "Loading initial data..."
 }

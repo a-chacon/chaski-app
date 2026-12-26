@@ -13,5 +13,7 @@
   "unfoldAll": "Desplegar todo",
   "hideRead": "Ocultar leídas",
   "showRead": "Mostrar todas",
-  "noAccountSelected": "No hay cuenta seleccionada. Agrega una cuenta desde la barra de título."
+  "noAccountSelected": "No hay cuenta seleccionada. Agrega una cuenta desde la barra de título.",
+  "noFeeds": "Aún no sigues ninguna fuente.",
+  "followSources": "Seguir fuentes"
 }

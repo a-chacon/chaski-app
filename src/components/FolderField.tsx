@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { FeedInterface } from "../interfaces";
 
 interface FolderItem {
-  label: string; // Adjust this key name based on your needs
+  label: string;
 }
 
 interface FolderFieldInterface {
@@ -14,20 +14,25 @@ interface FolderFieldInterface {
 
 export default function FolderField({ feed }: FolderFieldInterface) {
   const { t } = useTranslation('feeds');
+  const defaultFolder = t('defaultFolder');
   const [availableFolders, setAvailableFolders] = useState<FolderItem[]>([]);
+
+  if (!feed.folder) {
+    feed.folder = defaultFolder;
+  }
 
   useEffect(() => {
     const fetchFolders = async () => {
       const response = await getFolders(feed.account_id);
-      const folders = response.map((folder) => ({ label: folder }));
+      const folders = Array.from(new Set([defaultFolder, ...response.filter(Boolean)])).map((folder) => ({ label: folder }));
       setAvailableFolders(folders);
     };
 
     fetchFolders();
-  }, []);
+  }, [defaultFolder, feed.account_id]);
 
-  const onInputChange = (value: string) => {
-    feed.folder = value;
+  const updateFolder = (value: string) => {
+    feed.folder = value || defaultFolder;
   };
 
   return (
@@ -37,8 +42,11 @@ export default function FolderField({ feed }: FolderFieldInterface) {
       allowsCustomValue
       label={t('folder')}
       defaultItems={availableFolders}
-      defaultSelectedKey={feed.folder}
-      onInputChange={onInputChange}
+      defaultInputValue={feed.folder || defaultFolder}
+      onInputChange={updateFolder}
+      onSelectionChange={(key) => {
+        if (key) updateFolder(String(key));
+      }}
     >
       {(item: FolderItem) => (
         <AutocompleteItem key={item.label}>

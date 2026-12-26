@@ -37,6 +37,7 @@ export default function ReadLater() {
     }
   }, [])
 
+
   useEffect(() => {
     if (page === 1 && entries.length == 0) {
       fetchEntries()
@@ -127,7 +128,7 @@ export default function ReadLater() {
             onRefresh={handleReloadButton}
           />
         ) : (
-          <div className="flex justify-center p-6">Loading initial data...</div>
+          <div className="flex justify-center p-6">{t('loadingInitialData')}</div>
         )}
       </div>
     </MainSectionLayout>

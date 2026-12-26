@@ -1,18 +1,16 @@
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import MainSectionLayout from '../components/layout/MainSectionLayout';
-import FeedbackModal from '../components/FeedbackModal';
 import { getVersion } from '@tauri-apps/api/app';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, useDisclosure } from '@heroui/react';
-import { RiFeedbackLine, RiFileListLine, RiMastodonFill } from '@remixicon/react';
+import { Button } from '@heroui/react';
+import { RiFileListLine, RiMastodonFill } from '@remixicon/react';
 
 export const Route = createLazyFileRoute('/about')({ component: RouteComponent });
 
 function RouteComponent() {
   const { t } = useTranslation('about');
   const [appVersion, setAppVersion] = useState('');
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -83,19 +81,6 @@ function RouteComponent() {
           {/* ── Actions ── */}
           <div className="rounded-2xl border border-divider bg-content1 px-6 py-5 flex flex-col gap-3">
             <Button
-              variant="flat"
-              color="primary"
-              startContent={<RiFeedbackLine size={18} />}
-              onPress={onOpen}
-              className="justify-start"
-              fullWidth
-            >
-              {t('feedback')}
-            </Button>
-
-            <div className="h-px bg-divider" />
-
-            <Button
               as="a"
               href="https://mastodon.social/@chaskiapp"
               target="_blank"
@@ -125,8 +110,6 @@ function RouteComponent() {
 
         </div>
       </div>
-
-      <FeedbackModal isOpen={isOpen} onOpenChange={onOpenChange} />
     </MainSectionLayout>
   );
 }

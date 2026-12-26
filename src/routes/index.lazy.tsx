@@ -55,6 +55,7 @@ export default function App() {
     setHasMore(true)
   }, [currentAccount?.id, showReadEntries, showHiddenEntries, entriesOrder])
 
+
   useEffect(() => {
     if (!startupSyncing && page === 1 && entries.length === 0 && currentAccount?.id) {
       fetchEntries()
@@ -150,7 +151,7 @@ export default function App() {
             onRefresh={resetEntryList}
           />
         ) : (
-          <div className="flex justify-center p-6">Loading initial data...</div>
+          <div className="flex justify-center p-6">{t('loadingInitialData')}</div>
         )}
       </div>
     </MainSectionLayout>

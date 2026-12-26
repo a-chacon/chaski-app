@@ -4,6 +4,7 @@ import { AccountInterface, FeedInterface } from '../../interfaces';
 import FolderItem from './FolderItem';
 import { indexFeeds } from '../../helpers/feedsData';
 import { useHideReadFeeds } from '../../helpers/hideReadFeeds';
+import EmptyFeedsCta from '../EmptyFeedsCta';
 
 
 const SIDEBAR_UPDATED_EVENT = 'sidebar://updated';
@@ -98,16 +99,21 @@ const AccountItemContent: React.FC<{ account: AccountInterface; foldSignal?: { o
     setFolderStatus((prev) => new Map(prev).set(folder, value));
   };
 
+  const visibleGroupedFeeds = Object.entries(groupedFeeds)
+    .map(([folder, feeds]) => [folder, hideRead ? feeds.filter((f) => (f.unread_count || 0) > 0) : feeds] as [string, FeedInterface[]])
+    .filter(([, feeds]) => feeds.length > 0)
+    .sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+
   return (
     <div className="flex flex-col gap-1 px-1">
       {account.kind === 'local' || account.kind === 'greaderapi' ? (
-        Object.entries(groupedFeeds)
-          .map(([folder, feeds]) => [folder, hideRead ? feeds.filter((f) => (f.unread_count || 0) > 0) : feeds] as [string, FeedInterface[]])
-          .filter(([, feeds]) => feeds.length > 0)
-          .sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }))
-          .map(([folder, feeds]) => (
+        visibleGroupedFeeds.length > 0 ? (
+          visibleGroupedFeeds.map(([folder, feeds]) => (
             <FolderItem key={folder} account={account} folderName={folder} feeds={feeds} isOpen={folderStatus.get(folder) ?? false} setIsOpen={setIsOpen} />
           ))
+        ) : (
+          <EmptyFeedsCta compact />
+        )
       ) : (
         <div>
           <p>Account kind is not supported for displaying feeds.</p>

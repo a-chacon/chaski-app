@@ -1,0 +1,4 @@
+* Removed the default feeds from new local accounts
+* Removed the Tally feedback form
+* Full articles included in feed descriptions are now shown
+* RSS discovery now uses feed-reader headers to avoid bot-block HTML responses and request RSS/Atom content more explicitly

@@ -33,6 +33,20 @@
   </provides>
 
   <releases>
+    <release version="0.12.1" date="2026-12-26">
+      <description>
+        <p>Changed:</p>
+        <ul>
+          <li>Default feeds removed from new local accounts.</li>
+          <li>Tally feedback form removed.</li>
+        </ul>
+        <p>Fixed:</p>
+        <ul>
+          <li>Full articles included in feed descriptions are now shown.</li>
+          <li>RSS discovery now uses feed-reader headers to avoid bot-block HTML responses and request RSS/Atom content more explicitly.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.12.0" date="2026-12-24">
       <description>
         <p>Added:</p>

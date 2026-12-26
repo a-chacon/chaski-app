@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.12.1 - 2026-12-26
+
+### Changed
+
+- Removed the default feeds from new local accounts. ([#196](https://github.com/a-chacon/chaski-app/pull/196)) by @a-chacon
+- Removed the Tally feedback form. by @a-chacon
+
+### Fixed
+
+- Full articles included in feed descriptions are now shown. ([#179](https://github.com/a-chacon/chaski-app/pull/179)) by @pguridi
+- RSS discovery now uses feed-reader headers to avoid bot-block HTML responses and request RSS/Atom content more explicitly. ([#195](https://github.com/a-chacon/chaski-app/pull/195)) by @a-chacon
+
 ## 0.12.0 - 2026-12-24
 
 ### Added

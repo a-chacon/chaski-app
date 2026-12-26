@@ -1,3 +1,4 @@
+use crate::core::common::remove_html_tags;
 use crate::core::jobs::complete_entry;
 use crate::entities::entries::EntriesFilters;
 use crate::models::{Entry, NewEntry};
@@ -63,6 +64,15 @@ pub async fn scrape_entry(entry_id: i32, app_handle: tauri::AppHandle) -> Result
     }
 }
 
+/// Feeds without content use their description as content. When that is only a
+/// short preview, Read Later still has to download the page.
+fn is_preview(entry: &Entry) -> bool {
+    let description = entry.description.as_deref().unwrap_or_default();
+
+    description.chars().count() < 1000
+        && remove_html_tags(entry.content.clone()) == entry.description
+}
+
 #[command]
 pub async fn update_entry(
     entry_id: i32,
@@ -77,7 +87,7 @@ pub async fn update_entry(
         .map(|content| !content.trim().is_empty())
         .unwrap_or(false);
 
-    if entry.read_later == 1 && !has_content {
+    if entry.read_later == 1 && (!has_content || is_preview(&entry)) {
         let completed_entry = complete_entry(NewEntry::from(&entry)).await;
         entry.title = completed_entry.title;
         entry.description = completed_entry.description;

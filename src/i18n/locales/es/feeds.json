@@ -42,6 +42,7 @@
   "and": "Y",
   "or": "O",
   "folder": "Carpeta",
+  "defaultFolder": "Predeterminada",
   "validUrl": "Por favor, ingresa una URL válida.",
   "addNewFeedsHere": "¡Agrega nuevas fuentes aquí!"
 }

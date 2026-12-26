@@ -52,5 +52,9 @@
   "removeFolder": "Eliminar carpeta",
   "editFeed": "Editar fuente",
   "feedFilters": "Filtros",
-  "removeFeed": "Eliminar fuente"
+  "removeFeed": "Eliminar fuente",
+  "emptyTitle": "Aún no hay entradas",
+  "emptyDescription": "Sigue algunas fuentes para empezar a llenar esta página con entradas nuevas.",
+  "emptyCta": "Seguir fuentes",
+  "loadingInitialData": "Cargando datos iniciales..."
 }

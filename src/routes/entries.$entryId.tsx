@@ -14,6 +14,7 @@ import { RiArrowDownLine, RiArrowUpLine, RiArrowLeftLine, RiDownloadCloud2Line }
 import { Button, Spinner, Tooltip } from "@heroui/react";
 import { getEntry, scrapeEntry, updateEntryAsRead } from "../helpers/entriesData";
 import { useAppContext } from "../AppContext";
+import { useEntries } from "../IndexEntriesContext";
 import { useTranslation } from 'react-i18next';
 import { sanitizeUrl, resolveUrl, resolveSrcSet, externalPageUrl } from "../helpers/sanitizeUrl";
 import ErrorBoundary, { ErrorMessage } from "../components/ErrorBoundary";
@@ -76,8 +77,26 @@ function Entry() {
   const [entry, setEntry] = useState<EntryInterface | undefined>(Route.useLoaderData());
   const [isScrapingEntry, setIsScrapingEntry] = useState(false);
   const { currentTheme, isMobile } = useAppContext();
+  const { setEntries } = useEntries();
   const buttonSize = isMobile ? "md" : "sm";
   const iconSize = isMobile ? 22 : 18;
+
+  // The list keeps its own copy of each entry, which is shown again when going back
+  const updateList = ({ id, read, read_later, hide }: EntryInterface) => {
+    setEntries((entries) =>
+      entries.map((e) => (e.id === id ? { ...e, read, read_later, hide } : e))
+    );
+  };
+
+  const updateEntryAndList = (updated: EntryInterface) => {
+    setEntry(updated);
+    updateList(updated);
+  };
+
+  // Opening an article marks it as read
+  useEffect(() => {
+    if (entry) updateList(entry);
+  }, []);
 
   const handleScrapeEntry = async () => {
     if (!entry?.id) return;
@@ -203,7 +222,7 @@ function Entry() {
             <div className="flex flex-row">
               <EntryActions
                 entry={entry}
-                setEntry={setEntry}
+                setEntry={updateEntryAndList}
                 backAfterAction={true}
                 buttonSize={buttonSize}
                 iconSize={iconSize}

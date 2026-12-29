@@ -1,24 +1,38 @@
 @import "tailwindcss";
+@import "@fontsource/open-sans/latin-400.css";
+@import "@fontsource/roboto/latin-400.css";
+@import "@fontsource/eb-garamond/latin-400.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/lato/latin-400.css";
+@import "@fontsource/montserrat/latin-400.css";
+@import "@fontsource/source-sans-3/latin-400.css";
+@import "@fontsource/atkinson-hyperlegible/latin-400.css";
+@import "@fontsource/merriweather/latin-400.css";
+@import "@fontsource/lora/latin-400.css";
+@import "@fontsource/playfair-display/latin-400.css";
+@import "@fontsource/source-serif-4/latin-400.css";
+@import "@fontsource/literata/latin-400.css";
+@import "@fontsource/noto-serif/latin-400.css";
 @plugin "./hero.ts";
 @plugin "@tailwindcss/typography";
 @source "../node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}";
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-opensans: "OpenSans", ui-sans-serif, system-ui, sans-serif;
-  --font-arial: "Arial", ui-sans-serif, system-ui, sans-serif;
+  --font-opensans: "Open Sans", ui-sans-serif, system-ui, sans-serif;
   --font-roboto: "Roboto", ui-sans-serif, system-ui, sans-serif;
-  --font-tisa: "Tisa", ui-sans-serif, system-ui, sans-serif;
-  --font-garamond: "Garamond", ui-sans-serif, system-ui, sans-serif;
-  --font-applegaramond: "AppleGaramond", ui-serif, Georgia, serif;
-  --font-baskerville: "Baskerville", ui-serif, Georgia, serif;
-  --font-bookerly: "Bookerly", ui-serif, Georgia, serif;
-  --font-gawaa: "Gawaa", ui-sans-serif, system-ui, sans-serif;
-  --font-georgia: "Georgia", ui-serif, serif;
-  --font-trajan: "Trajan", ui-serif, Georgia, serif;
-  --font-assasin: "Assasin", ui-sans-serif, system-ui, sans-serif;
-  --font-theanodidot: "TheanoDidot", ui-serif, Georgia, serif;
-  --font-times: "Times", ui-serif, Georgia, serif;
+  --font-garamond: "EB Garamond", ui-serif, Georgia, serif;
+  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-lato: "Lato", ui-sans-serif, system-ui, sans-serif;
+  --font-montserrat: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-sourcesans: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-atkinson: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --font-merriweather: "Merriweather", ui-serif, Georgia, serif;
+  --font-lora: "Lora", ui-serif, Georgia, serif;
+  --font-playfair: "Playfair Display", ui-serif, Georgia, serif;
+  --font-sourceserif: "Source Serif 4", ui-serif, Georgia, serif;
+  --font-literata: "Literata", ui-serif, Georgia, serif;
+  --font-notoserif: "Noto Serif", ui-serif, Georgia, serif;
 }
 
 :root {
@@ -64,120 +78,4 @@ body {
 
 *[data-tauri-drag-region] {
   app-region: drag;
-}
-
-@layer base {
-  @font-face {
-    font-family: "OpenSans";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/Open_Sans/OpenSans-VariableFont_wdth,wght.ttf)
-      format("woff2");
-  }
-
-  @font-face {
-    font-family: "Arial";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/arial-font/arial.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "Roboto";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/Roboto/Roboto-Regular.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "Tisa";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/tisa-sans-pro-cufonfonts/Tisa Sans Pro Regular.ttf)
-      format("woff2");
-  }
-
-  @font-face {
-    font-family: "Garamond";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/EB_Garamond/static/EBGaramond-Regular.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "AppleGaramond";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/apple-garamond-cufonfonts/AppleGaramond.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "Baskerville";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/baskerville-cufonfonts/baskervi.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "Bookerly";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/bookerly-cufonfonts/Bookerly.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "Gawaa";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/gawaa-2-cufonfonts/GawaaRegular.otf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "Georgia";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/georgia-2-cufonfonts/georgia.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "Trajan";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/trajan-pro-cufonfonts/TrajanPro-Regular.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "Assasin";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/Assassin$.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "TheanoDidot";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/TheanoDidot-Regular.ttf) format("woff2");
-  }
-
-  @font-face {
-    font-family: "Times";
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(./assets/times.ttf) format("woff2");
-  }
 }

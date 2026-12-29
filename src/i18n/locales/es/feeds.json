@@ -23,6 +23,7 @@
   "historyLimit": "Límite de historial",
   "updateMinutesInterval": "Intervalo de actualización (minutos)",
   "notificationsEnabled": "Notificaciones habilitadas",
+  "fetchFullContent": "Cargar siempre el artículo completo",
   "feedUpdated": "Fuente actualizada",
   "feedUpdatedBody": "¡La fuente fue actualizada correctamente!",
   "errorUpdating": "Error al actualizar",

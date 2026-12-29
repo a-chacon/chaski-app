@@ -41,6 +41,16 @@ const filterFrameFeatures = (allow = "") =>
 const isInMath = (node: Element): boolean =>
   node.name === "math" || (node.parent instanceof Element && isInMath(node.parent));
 
+// Their page has no more text than the feed, so it isn't downloaded again on every visit
+const completeEntries = new Set<number>();
+
+const withStateOf = (entry: EntryInterface, { read, read_later, hide }: EntryInterface) => ({
+  ...entry,
+  read,
+  read_later,
+  hide,
+});
+
 export const Route = createFileRoute("/entries/$entryId")({
   // Load before rendering: the router restores the scroll position on the first render
   loader: async ({ params }) => {
@@ -49,6 +59,7 @@ export const Route = createFileRoute("/entries/$entryId")({
     return entry;
   },
   gcTime: 0,
+  // A download that ends after moving to another entry must not change that one
   remountDeps: ({ params }) => params,
   component: Entry,
   pendingComponent: LoadingEntry,
@@ -76,6 +87,8 @@ function Entry() {
   const { t } = useTranslation(['entries', 'common']);
   const [entry, setEntry] = useState<EntryInterface | undefined>(Route.useLoaderData());
   const [isScrapingEntry, setIsScrapingEntry] = useState(false);
+  const [scrapeFailed, setScrapeFailed] = useState(false);
+  const [pendingEntry, setPendingEntry] = useState<EntryInterface>();
   const { currentTheme, isMobile } = useAppContext();
   const { setEntries } = useEntries();
   const buttonSize = isMobile ? "md" : "sm";
@@ -88,27 +101,44 @@ function Entry() {
     );
   };
 
-  const updateEntryAndList = (updated: EntryInterface) => {
-    setEntry(updated);
-    updateList(updated);
-  };
-
   // Opening an article marks it as read
   useEffect(() => {
     if (entry) updateList(entry);
   }, []);
 
-  const handleScrapeEntry = async () => {
-    if (!entry?.id) return;
-    setIsScrapingEntry(true);
-    try {
-      const scraped = await scrapeEntry(entry.id);
-      if (scraped) {
-        setEntry(scraped);
-      }
-    } finally {
-      setIsScrapingEntry(false);
+  useEffect(() => {
+    if (entry?.feed?.fetch_full_content && !entry.full_content_at && !completeEntries.has(entry.id!)) {
+      fetchFullEntry(entry, true);
     }
+  }, []);
+
+  const fetchFullEntry = async (current: EntryInterface, automatic = false) => {
+    setIsScrapingEntry(true);
+    setScrapeFailed(false);
+    const scraped = await scrapeEntry(current.id!);
+    setIsScrapingEntry(false);
+
+    const isReading = (document.getElementById("mainDiv")?.scrollTop ?? 0) > 0;
+    if (!scraped || scraped.full_content_at === current.full_content_at) {
+      const hasText = current.content || current.description;
+      if (scraped && hasText) completeEntries.add(current.id!);
+      setScrapeFailed(!automatic || !scraped || !hasText);
+    } else if (automatic && current.content && isReading) {
+      // Replacing the text now would move it under the reader
+      setPendingEntry(scraped);
+    } else {
+      setEntry(scraped);
+    }
+  };
+
+  const handleScrapeEntry = () => {
+    if (entry) fetchFullEntry(entry);
+  };
+
+  // The answer may bring the downloaded text, which must not replace the one being read
+  const updateState = (updated: EntryInterface) => {
+    setEntry((current) => (current?.content ? withStateOf(current, updated) : { ...current, ...updated }));
+    updateList(updated);
   };
 
   const { history } = useRouter();
@@ -222,7 +252,7 @@ function Entry() {
             <div className="flex flex-row">
               <EntryActions
                 entry={entry}
-                setEntry={updateEntryAndList}
+                setEntry={updateState}
                 backAfterAction={true}
                 buttonSize={buttonSize}
                 iconSize={iconSize}
@@ -317,6 +347,19 @@ function Entry() {
                   {parse(entry.content || "", parseOptions)}
                 </ErrorBoundary>
               </div>
+              {pendingEntry && !entry.full_content_at && (
+                <Button variant="flat" size="sm" className="self-center my-6" onPress={() => setEntry(withStateOf(pendingEntry, entry))}>
+                  {t('showFullContent')}
+                </Button>
+              )}
+              {scrapeFailed && (
+                <p className="py-6 text-sm text-center text-foreground-500">
+                  {t('fullContentFailed')}{" "}
+                  <button className="underline cursor-pointer" onClick={() => openUrl(sanitizeUrl(entry.link)).catch(console.error)}>
+                    {t('openWebsite')}
+                  </button>
+                </p>
+              )}
               <div
                 className="flex md:hidden items-center justify-center gap-2 text-sm overflow-hidden"
                 style={{ height: pull.up, transition: pull.up ? "none" : "height 0.2s" }}

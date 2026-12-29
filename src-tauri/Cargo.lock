@@ -631,6 +631,7 @@ dependencies = [
  "diesel_migrations",
  "dirs 6.0.0",
  "dotenvy",
+ "encoding_rs",
  "env_logger",
  "futures-util",
  "libsqlite3-sys",

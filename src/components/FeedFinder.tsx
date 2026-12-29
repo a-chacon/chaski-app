@@ -29,6 +29,7 @@ function discoverFeedToFeedInterface(feed: DiscoverFeed, accountId: number): Fee
     history_limit: 0,
     update_interval_minutes: 0,
     notifications_enabled: 0,
+    fetch_full_content: 0,
     unread_count: 0,
     account_id: accountId,
     default_entry_type: "article",

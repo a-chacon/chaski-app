@@ -23,6 +23,7 @@
   "historyLimit": "History Limit",
   "updateMinutesInterval": "Update Minutes Interval",
   "notificationsEnabled": "Notifications Enabled",
+  "fetchFullContent": "Always load the full article",
   "feedUpdated": "Feed Updated",
   "feedUpdatedBody": "The feed was updated successfully!",
   "errorUpdating": "Error Updating",

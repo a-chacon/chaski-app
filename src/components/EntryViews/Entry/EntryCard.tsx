@@ -31,6 +31,9 @@ const EntryCard: React.FC<EntryCardProps> = ({ entry: inputEntry, preview = fals
   const entryRef = useRef(entry);
   entryRef.current = entry;
 
+  // An action in the article can reach the list after the card is already shown
+  useEffect(() => setEntry(inputEntry), [inputEntry]);
+
   const renderEntryLink = (className: string | undefined, children: React.ReactNode) =>
     preview ? (
       <a href={sanitizeUrl(entry.link)} target="_blank" rel="noopener noreferrer" className={className} data-nav-item>

@@ -82,13 +82,21 @@ function Entry() {
   const iconSize = isMobile ? 22 : 18;
 
   // The list keeps its own copy of each entry, which is shown again when going back
-  const updateEntryAndList = (updated: EntryInterface) => {
-    setEntry(updated);
-    const { id, read, read_later, hide } = updated;
+  const updateList = ({ id, read, read_later, hide }: EntryInterface) => {
     setEntries((entries) =>
       entries.map((e) => (e.id === id ? { ...e, read, read_later, hide } : e))
     );
   };
+
+  const updateEntryAndList = (updated: EntryInterface) => {
+    setEntry(updated);
+    updateList(updated);
+  };
+
+  // Opening an article marks it as read
+  useEffect(() => {
+    if (entry) updateList(entry);
+  }, []);
 
   const handleScrapeEntry = async () => {
     if (!entry?.id) return;

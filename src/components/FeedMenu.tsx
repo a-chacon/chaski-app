@@ -31,7 +31,9 @@ export default function FeedMenu({ iconSize = 18, handleFoldAll, handleUnfoldAll
       const file = await open({
         multiple: false,
         directory: false,
-        filters: [{ name: "OPML", extensions: ["opml", "xml"] }],
+        ...(/android/i.test(navigator.userAgent)
+          ? {}
+          : { filters: [{ name: "OPML", extensions: ["opml", "xml"] }] }),
       });
       if (file) {
         setIsOpen(false);

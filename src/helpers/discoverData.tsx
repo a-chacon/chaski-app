@@ -12,6 +12,7 @@ export interface DiscoverFeed {
   link: string;
   host: string;
   kind: string;
+  favicon_url: string;
   tags: DiscoverFeedTag[];
 }
 

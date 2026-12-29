@@ -326,6 +326,76 @@
   resolved "https://registry.yarnpkg.com/@floating-ui/utils/-/utils-0.2.12.tgz#afefe785949f16ac4cdd1e695935a321572dd56a"
   integrity sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==
 
+"@fontsource/atkinson-hyperlegible@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/atkinson-hyperlegible/-/atkinson-hyperlegible-6.0.0.tgz#bc7885f2ff1a5d1247c068dd5e76e660581240e7"
+  integrity sha512-50jlNlsmF3ty63hiY88tL/ECFBXuPYOSxZQEOxOP6nZpGqF9F+yFCPzaetFqyApQzczAkS5p0UDPuYVTOgUWhg==
+
+"@fontsource/eb-garamond@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/eb-garamond/-/eb-garamond-6.0.1.tgz#debe92c50d5fffcc228c572e0068f5bfb77d8e05"
+  integrity sha512-wkxNwCgHpqCk6Bua2rQ00vBsFp739PhcAX2KwRA0WeZumn12JPBvLWl7F/wyWIgIdjwNo2c4tsk5ceNt1HgF9Q==
+
+"@fontsource/inter@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/inter/-/inter-6.0.1.tgz#f6a71f855744a928dad4601bccd22c325c50f0b2"
+  integrity sha512-OEfXjNhEHDwkhyLHPWjk3ru0vV65JPP8eL5ga9n28bENQk7YPkkSOzcHwOkuFECruvrKhT1j0a7ezGOVhdIGwg==
+
+"@fontsource/lato@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/lato/-/lato-6.0.1.tgz#4ffa42b2cff8aa0fbd4f8bbc26338e351df74d70"
+  integrity sha512-fGQdJxvqv0mr+p/qPkOH2NymW3qmUyYygzdGlM4MZzvLJlE/bfpthKGgh0dzdZJ6ZOb5wfRbYaZxAE+SvwEImA==
+
+"@fontsource/literata@^6.0.2":
+  version "6.0.2"
+  resolved "https://registry.yarnpkg.com/@fontsource/literata/-/literata-6.0.2.tgz#0c624063d5754fadb8477024e90032f31fca6a30"
+  integrity sha512-SEORsT6bYoLb99kmMj5tN4PWbfYbYGTOoxmQVjPih765rvyNs64FalLtS98YJ65GH4NKSKXq4FzZb6xC4BhOeg==
+
+"@fontsource/lora@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/lora/-/lora-6.0.1.tgz#b64a603812266ea3013032394a59050cc6eaf660"
+  integrity sha512-2d6tqOPnzYKLmcR5EI85WL/dIgwV4fB2Had3R1BAK7Icx1xGpJqOvmBaRKRSFOxjpk9sDCbQ/nFlIb5b3p9gVw==
+
+"@fontsource/merriweather@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/merriweather/-/merriweather-6.0.1.tgz#2bcc3931b30077dbb921fef2af322f1a233aaae4"
+  integrity sha512-NNy0s7H9wHWsoNu3ZopXPMY27wBMJsBQkg6+9zrZD5n0OYOGuQd/FLdKIFv7SPcOsDdqswgXfVZa0wEv2WHgXg==
+
+"@fontsource/montserrat@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/montserrat/-/montserrat-6.0.1.tgz#c970f7f9fbaa37cb70f3ef1883d0cfbe312e6d94"
+  integrity sha512-CpTUINe2M5NeKirAbKJR4mhifERsJ9x4GEfiprjjDWmMPvL+P7og0c12e0qyhs4+7+Gl+XzXLq900/Pc1b+x5w==
+
+"@fontsource/noto-serif@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/noto-serif/-/noto-serif-6.0.1.tgz#22b7fa6ad2ea47864315a6a03d60d24bf3afe79f"
+  integrity sha512-wQl79q0/bTFhUGS7kucXzkPYeHbnHQ0zngsdcxSDBOj92F0YSx39th9hoegsIcHELYhu2QpuuqlLHYTPWrkZNw==
+
+"@fontsource/open-sans@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/open-sans/-/open-sans-6.0.1.tgz#6e0ff84e9d647699948b491771d2bef0540129d2"
+  integrity sha512-9xe4C1G3kmA0oM8mpDg94BTTXKOLTtFDdS3rLt3w0mDTtQ4c9bnt1aqY1mqSaIf7SZFZdAeH/g6a7nNnMRRbSg==
+
+"@fontsource/playfair-display@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/playfair-display/-/playfair-display-6.0.1.tgz#9a8f8b06dfdd97031c7df219e4bcd89a354b6f81"
+  integrity sha512-b9NukeclWtjI3IFRP2PzdzPEcoDRDZ89rGXztc+Pk9CzZ1xiHt0O3rrs2kYUolBdo6Bk5xPMt0inNowTOUeXIQ==
+
+"@fontsource/roboto@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/roboto/-/roboto-6.0.1.tgz#248aa0e3e6c87bc90381b540d0ab96cbbc53f05a"
+  integrity sha512-vdcvuq21Y9QqxGDDIbS/vMvTO/XtuaTmDawxeHVno6xX2gTKclNu6JFJZchD+PIgaja1Gh+LUezJVy9A0xLAZA==
+
+"@fontsource/source-sans-3@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/source-sans-3/-/source-sans-3-6.0.1.tgz#a14505399e5ab9a325eb6ff3fe01075fa0adf05f"
+  integrity sha512-JYDlnwS4eKy1WsbeoRCUgb9eVQF80rf/pGojEVNzzavxFklydgY7liFrEUWye1DhnYk6GYHQR3ysdwyuI9hZFQ==
+
+"@fontsource/source-serif-4@^6.0.2":
+  version "6.0.2"
+  resolved "https://registry.yarnpkg.com/@fontsource/source-serif-4/-/source-serif-4-6.0.2.tgz#f8e46614d28f1efb3f37f8eac32b236089441668"
+  integrity sha512-HwTZsGKcDz1sfZpQdXyxc8CM1/HJ6m0O9IvUjsw7uSNe/q9Xmy9dCVS6VzPPeTDOf6xPdzk/BkL57fxlxuLOVw==
+
 "@formatjs/ecma402-abstract@2.3.6":
   version "2.3.6"
   resolved "https://registry.yarnpkg.com/@formatjs/ecma402-abstract/-/ecma402-abstract-2.3.6.tgz#d6ca9d3579054fe1e1a0a0b5e872e0d64922e4e1"

@@ -79,7 +79,7 @@ pub async fn update_entry(
     mut entry: Entry,
     app_handle: tauri::AppHandle,
 ) -> Result<String, ()> {
-    log::debug!(target: "chaski:commands","Command update_entry. entry_id: {entry_id:?} {entry:?}");
+    log::debug!(target: "chaski:commands","Command update_entry. entry_id: {entry_id:?}");
 
     let has_content = entry
         .content

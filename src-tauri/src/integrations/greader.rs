@@ -68,6 +68,7 @@ pub struct GReaderClient {
     pub client: Client,
     pub server_url: String,
     pub auth_token: String,
+    post_token: std::sync::Mutex<Option<String>>,
 }
 
 const MAX_LOGIN_REDIRECTS: usize = 5;
@@ -157,6 +158,7 @@ impl GReaderClient {
             client: Client::new(),
             server_url,
             auth_token,
+            post_token: std::sync::Mutex::new(None),
         })
     }
 
@@ -196,8 +198,25 @@ impl GReaderClient {
             .map_err(|e| format!("Failed to read response: {}", e))
     }
 
+    /// Token sent as form field `T` in POST requests (Miniflux requires it).
+    /// Falls back to the auth token when the server has no token endpoint.
+    async fn get_post_token(&self) -> String {
+        if let Some(t) = self.post_token.lock().unwrap().clone() {
+            return t;
+        }
+        let token = match self.request("reader/api/0/token", None).await {
+            Ok(t) if !t.trim().is_empty() => t.trim().to_string(),
+            _ => self.auth_token.clone(),
+        };
+        *self.post_token.lock().unwrap() = Some(token.clone());
+        token
+    }
+
     async fn post_form(&self, endpoint: &str, params: Vec<(&str, &str)>) -> Result<String, String> {
         let url = format!("{}/{}", self.server_url, endpoint);
+        let token = self.get_post_token().await;
+        let mut params = params;
+        params.push(("T", token.as_str()));
 
         let response = self
             .client
@@ -266,11 +285,11 @@ impl GReaderClient {
     }
 
     pub async fn create_feed(&self, feed: &NewFeed) -> Result<String, String> {
-        let mut params = HashMap::new();
-        params.insert("quickadd", feed.link.as_str());
-
         let response = self
-            .request("reader/api/0/subscription/quickadd", Some(params))
+            .post_form(
+                "reader/api/0/subscription/quickadd",
+                vec![("quickadd", feed.link.as_str())],
+            )
             .await?;
 
         #[derive(Debug, Deserialize)]
@@ -299,14 +318,15 @@ impl GReaderClient {
         }
 
         if let Some(folder) = &feed.folder {
-            let mut edit_params = HashMap::new();
-            edit_params.insert("ac", "edit");
-            edit_params.insert("s", &quickadd_response.stream_id);
             let folder_param = format!("user/-/label/{}", folder);
-            edit_params.insert("a", &folder_param);
+            let edit_params = vec![
+                ("ac", "edit"),
+                ("s", quickadd_response.stream_id.as_str()),
+                ("a", folder_param.as_str()),
+            ];
 
             let edit_response = self
-                .request("reader/api/0/subscription/edit", Some(edit_params))
+                .post_form("reader/api/0/subscription/edit", edit_params)
                 .await?;
 
             if edit_response != "OK" {
@@ -319,25 +339,23 @@ impl GReaderClient {
     }
 
     pub async fn update_feed(&self, feed: &Feed) -> Result<(), String> {
-        let mut params = HashMap::new();
-        let stream_id = format!("feed/{}", feed.link);
-        params.insert("ac", "edit");
-        params.insert("s", &stream_id);
+        let stream_id = Self::feed_stream_id(feed);
+        let mut params = vec![("ac", "edit"), ("s", stream_id.as_str())];
 
         let category: String;
         if let Some(folder) = &feed.folder {
             category = format!("user/-/label/{}", folder);
-            params.insert("a", &category);
+            params.push(("a", category.as_str()));
         } else {
-            params.insert("r", "user/-/label/");
+            params.push(("r", "user/-/label/"));
         }
 
         if !feed.title.is_empty() {
-            params.insert("t", &feed.title);
+            params.push(("t", feed.title.as_str()));
         }
 
         let response = self
-            .request("reader/api/0/subscription/edit", Some(params))
+            .post_form("reader/api/0/subscription/edit", params)
             .await?;
         if response == "OK" {
             Ok(())
@@ -346,14 +364,20 @@ impl GReaderClient {
         }
     }
 
-    pub async fn delete_feed(&self, feed_url: &str) -> Result<(), String> {
-        let mut params = HashMap::new();
-        let stream_id = format!("feed/{}", feed_url);
-        params.insert("ac", "unsubscribe");
-        params.insert("s", &stream_id);
+    /// Stream id the server gave the feed (`feed/<id>` on Miniflux), or `feed/<url>` as a fallback.
+    fn feed_stream_id(feed: &Feed) -> String {
+        match &feed.external_id {
+            Some(id) if !id.is_empty() => id.clone(),
+            _ => format!("feed/{}", feed.link),
+        }
+    }
+
+    pub async fn delete_feed(&self, feed: &Feed) -> Result<(), String> {
+        let stream_id = Self::feed_stream_id(feed);
+        let params = vec![("ac", "unsubscribe"), ("s", stream_id.as_str())];
 
         let response = self
-            .request("reader/api/0/subscription/edit", Some(params))
+            .post_form("reader/api/0/subscription/edit", params)
             .await?;
         if response == "OK" {
             Ok(())
@@ -508,37 +532,13 @@ impl GReaderClient {
             return Ok(vec![]);
         }
 
-        // Build POST body manually: i=id1&i=id2&...&output=json
-        // reqwest .form() doesn't support repeated keys easily, so we build the body string
-        let mut body_parts: Vec<String> = ids.iter().map(|id| format!("i={}", id)).collect();
-        body_parts.push("output=json".to_string());
-        let body = body_parts.join("&");
+        let mut params: Vec<(&str, &str)> = ids.iter().map(|id| ("i", id.as_str())).collect();
+        params.push(("output", "json"));
 
-        let url = format!("{}/reader/api/0/stream/items/contents", self.server_url);
-        let response = self
-            .client
-            .post(&url)
-            .header(
-                "Authorization",
-                format!("GoogleLogin auth={}", self.auth_token),
-            )
-            .header("Content-Type", "application/x-www-form-urlencoded")
-            .body(body)
-            .send()
+        let text = self
+            .post_form("reader/api/0/stream/items/contents", params)
             .await
-            .map_err(|e| format!("API request failed: {}", e))?;
-
-        if !response.status().is_success() {
-            return Err(format!(
-                "Items contents request failed: {}",
-                response.status()
-            ));
-        }
-
-        let text = response
-            .text()
-            .await
-            .map_err(|e| format!("Failed to read response: {}", e))?;
+            .map_err(|e| format!("Items contents request failed: {}", e))?;
 
         let parsed: GReaderItemsResponse = serde_json::from_str(&text).map_err(|e| {
             format!(
@@ -589,37 +589,18 @@ impl GReaderClient {
             return Ok(());
         }
 
-        // Build body: i=id1&i=id2&a=tag or r=tag
-        let mut body_parts: Vec<String> = ids.iter().map(|id| format!("i={}", id)).collect();
+        let mut params: Vec<(&str, &str)> = ids.iter().map(|id| ("i", id.as_str())).collect();
         if let Some(a) = add {
-            body_parts.push(format!("a={}", a));
+            params.push(("a", a));
         }
         if let Some(r) = remove {
-            body_parts.push(format!("r={}", r));
+            params.push(("r", r));
         }
-        let body = body_parts.join("&");
 
-        let url = format!("{}/reader/api/0/edit-tag", self.server_url);
-        let response = self
-            .client
-            .post(&url)
-            .header(
-                "Authorization",
-                format!("GoogleLogin auth={}", self.auth_token),
-            )
-            .header("Content-Type", "application/x-www-form-urlencoded")
-            .body(body)
-            .send()
+        self.post_form("reader/api/0/edit-tag", params)
             .await
-            .map_err(|e| format!("edit-tag request failed: {}", e))?;
-
-        if !response.status().is_success() {
-            let status = response.status();
-            let body = response.text().await.unwrap_or_default();
-            return Err(format!("edit-tag failed {}: {}", status, body));
-        }
-
-        Ok(())
+            .map(|_| ())
+            .map_err(|e| format!("edit-tag failed: {}", e))
     }
 }
 
@@ -820,5 +801,391 @@ mod tests {
             .unwrap();
 
         assert!(!error.contains("hunter2"), "{error}");
+    }
+
+    // ── API calls against a mock server ──────────────────────────────────────
+
+    /// Answers each request in order and returns the raw requests (lowercased headers
+    /// are not guaranteed, so tests compare with `to_lowercase` where needed).
+    fn mock(responses: Vec<String>) -> (String, std::thread::JoinHandle<Vec<String>>) {
+        let (listener, url) = listen();
+        let handle = std::thread::spawn(move || {
+            responses
+                .iter()
+                .map(|response| {
+                    let (mut stream, _) = listener.accept().unwrap();
+                    let mut data: Vec<u8> = Vec::new();
+                    let mut buf = [0; 4096];
+                    loop {
+                        let n = stream.read(&mut buf).unwrap();
+                        assert!(n > 0, "connection closed early");
+                        data.extend_from_slice(&buf[..n]);
+                        let text = String::from_utf8_lossy(&data).to_string();
+                        if let Some(pos) = text.find("\r\n\r\n") {
+                            let length = text[..pos]
+                                .to_lowercase()
+                                .lines()
+                                .find_map(|l| {
+                                    l.strip_prefix("content-length:")
+                                        .map(|v| v.trim().parse::<usize>().unwrap())
+                                })
+                                .unwrap_or(0);
+                            if data.len() >= pos + 4 + length {
+                                break;
+                            }
+                        }
+                    }
+                    stream.write_all(response.as_bytes()).unwrap();
+                    String::from_utf8_lossy(&data).to_string()
+                })
+                .collect()
+        });
+        (url, handle)
+    }
+
+    fn ok(body: &str) -> String {
+        format!(
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            body.len(),
+            body
+        )
+    }
+
+    fn not_found() -> String {
+        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
+    }
+
+    #[tokio::test]
+    async fn post_sends_the_token_from_the_token_endpoint() {
+        let (url, server) = mock(vec![ok("posttoken\n"), ok("OK")]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        client
+            .mark_as_read(&["1".to_string(), "2".to_string()])
+            .await
+            .unwrap();
+        let requests = server.join().unwrap();
+
+        assert!(requests[0].starts_with("GET /reader/api/0/token "));
+        assert!(requests[1].starts_with("POST /reader/api/0/edit-tag "));
+        assert!(requests[1]
+            .to_lowercase()
+            .contains("authorization: googlelogin auth=authtok"));
+        let body = requests[1].split("\r\n\r\n").nth(1).unwrap();
+        assert_eq!(
+            body,
+            "i=1&i=2&a=user%2F-%2Fstate%2Fcom.google%2Fread&T=posttoken"
+        );
+    }
+
+    #[tokio::test]
+    async fn post_token_falls_back_to_the_auth_token() {
+        let (url, server) = mock(vec![not_found(), ok("OK")]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        client.mark_as_unread(&["1".to_string()]).await.unwrap();
+        let requests = server.join().unwrap();
+
+        let body = requests[1].split("\r\n\r\n").nth(1).unwrap();
+        assert_eq!(body, "i=1&r=user%2F-%2Fstate%2Fcom.google%2Fread&T=authtok");
+    }
+
+    #[tokio::test]
+    async fn post_token_is_requested_only_once() {
+        let (url, server) = mock(vec![ok("t"), ok("OK"), ok("OK")]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        client.mark_as_starred(&["1".to_string()]).await.unwrap();
+        client.mark_as_unstarred(&["1".to_string()]).await.unwrap();
+        let requests = server.join().unwrap();
+
+        assert_eq!(requests.len(), 3);
+        assert!(requests[2].starts_with("POST /reader/api/0/edit-tag "));
+        assert!(requests[2].contains("r=user%2F-%2Fstate%2Fcom.google%2Fstarred"));
+    }
+
+    #[tokio::test]
+    async fn edit_tag_without_ids_does_not_call_the_server() {
+        let client =
+            GReaderClient::new("http://127.0.0.1:1".to_string(), "authtok".to_string()).unwrap();
+
+        client.mark_as_read(&[]).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn edit_tag_reports_the_server_error() {
+        let (url, server) = mock(vec![
+            ok("t"),
+            "HTTP/1.1 400 Bad Request\r\nContent-Length: 3\r\nConnection: close\r\n\r\nbad"
+                .to_string(),
+        ]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        let error = client.mark_as_read(&["1".to_string()]).await.unwrap_err();
+        server.join().unwrap();
+
+        assert!(error.contains("400") && error.contains("bad"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn get_feeds_parses_subscriptions() {
+        let body = r#"{"subscriptions":[{"id":"feed/42","title":"Blog","categories":[{"id":"user/-/label/News","label":"News"}],"url":"https://example.com/rss","htmlUrl":"https://example.com","iconUrl":"https://example.com/i.png"}]}"#;
+        let (url, server) = mock(vec![ok(body)]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        let feeds = client.get_feeds().await.unwrap();
+        let requests = server.join().unwrap();
+
+        assert!(requests[0].starts_with("GET /reader/api/0/subscription/list?output=json "));
+        assert_eq!(feeds.len(), 1);
+        assert_eq!(feeds[0].title, "Blog");
+        assert_eq!(feeds[0].link, "https://example.com/rss");
+        assert_eq!(feeds[0].folder.as_deref(), Some("News"));
+        assert_eq!(feeds[0].external_id.as_deref(), Some("feed/42"));
+    }
+
+    #[tokio::test]
+    async fn create_feed_posts_quickadd_and_sets_the_folder() {
+        let (url, server) = mock(vec![
+            ok("t"),
+            ok(r#"{"numResults":1,"streamId":"feed/7"}"#),
+            ok("OK"),
+        ]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        let id = client
+            .create_feed(&NewFeed {
+                folder: Some("News".to_string()),
+                ..NewFeed::fixture()
+            })
+            .await
+            .unwrap();
+        let requests = server.join().unwrap();
+
+        assert_eq!(id, "feed/7");
+        assert!(requests[1].starts_with("POST /reader/api/0/subscription/quickadd "));
+        assert!(requests[1].ends_with("quickadd=https%3A%2F%2Fexample.com%2Frss&T=t"));
+        assert!(requests[2].starts_with("POST /reader/api/0/subscription/edit "));
+        assert!(requests[2].ends_with("ac=edit&s=feed%2F7&a=user%2F-%2Flabel%2FNews&T=t"));
+    }
+
+    #[tokio::test]
+    async fn create_feed_fails_when_nothing_was_added() {
+        let (url, server) = mock(vec![ok("t"), ok(r#"{"numResults":0,"streamId":""}"#)]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        let result = client.create_feed(&NewFeed::fixture()).await;
+        server.join().unwrap();
+
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn delete_feed_uses_the_stored_stream_id() {
+        let (url, server) = mock(vec![ok("t"), ok("OK")]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        client
+            .delete_feed(&Feed {
+                external_id: Some("feed/42".to_string()),
+                ..Feed::fixture()
+            })
+            .await
+            .unwrap();
+        let requests = server.join().unwrap();
+
+        assert!(requests[1].starts_with("POST /reader/api/0/subscription/edit "));
+        assert!(requests[1].ends_with("ac=unsubscribe&s=feed%2F42&T=t"));
+    }
+
+    #[tokio::test]
+    async fn delete_feed_falls_back_to_the_url() {
+        let (url, server) = mock(vec![ok("t"), ok("OK")]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        client.delete_feed(&Feed::fixture()).await.unwrap();
+        let requests = server.join().unwrap();
+
+        assert!(requests[1].contains("s=feed%2Fhttps%3A%2F%2Fexample.com%2Frss"));
+    }
+
+    #[tokio::test]
+    async fn update_feed_sets_title_and_folder() {
+        let (url, server) = mock(vec![ok("t"), ok("OK")]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        client
+            .update_feed(&Feed {
+                external_id: Some("feed/42".to_string()),
+                folder: Some("News".to_string()),
+                ..Feed::fixture()
+            })
+            .await
+            .unwrap();
+        let requests = server.join().unwrap();
+
+        assert!(
+            requests[1].ends_with("ac=edit&s=feed%2F42&a=user%2F-%2Flabel%2FNews&t=My+feed&T=t")
+        );
+    }
+
+    #[tokio::test]
+    async fn update_feed_without_folder_removes_the_label() {
+        let (url, server) = mock(vec![ok("t"), ok("OK")]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        client
+            .update_feed(&Feed {
+                external_id: Some("feed/42".to_string()),
+                ..Feed::fixture()
+            })
+            .await
+            .unwrap();
+        let requests = server.join().unwrap();
+
+        assert!(requests[1].contains("r=user%2F-%2Flabel%2F&"));
+    }
+
+    #[tokio::test]
+    async fn rename_and_disable_tag_post_the_full_label() {
+        let (url, server) = mock(vec![ok("t"), ok("OK"), ok("OK")]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        client.rename_tag("Old", "New").await.unwrap();
+        client.disable_tag("user/-/label/Old").await.unwrap();
+        let requests = server.join().unwrap();
+
+        assert!(requests[1].starts_with("POST /reader/api/0/rename-tag "));
+        assert!(requests[1].ends_with("s=user%2F-%2Flabel%2FOld&dest=user%2F-%2Flabel%2FNew&T=t"));
+        assert!(requests[2].starts_with("POST /reader/api/0/disable-tag "));
+        assert!(requests[2].ends_with("s=user%2F-%2Flabel%2FOld&T=t"));
+    }
+
+    #[tokio::test]
+    async fn unread_ids_are_normalized_and_exclude_read_items() {
+        let (url, server) = mock(vec![ok(r#"{"itemRefs":[{"id":"1"},{"id":"-1"}]}"#)]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        let ids = client.get_unread_ids(100).await.unwrap();
+        let requests = server.join().unwrap();
+
+        assert_eq!(
+            ids,
+            vec![
+                "tag:google.com,2005:reader/item/0000000000000001",
+                "tag:google.com,2005:reader/item/ffffffffffffffff",
+            ]
+        );
+        assert!(requests[0].contains("xt=user%2F-%2Fstate%2Fcom.google%2Fread"));
+    }
+
+    #[tokio::test]
+    async fn unread_ids_are_empty_without_item_refs() {
+        let (url, server) = mock(vec![ok("{}")]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        assert!(client.get_unread_ids(100).await.unwrap().is_empty());
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn items_contents_posts_the_ids_with_the_token() {
+        let body = r#"{"items":[{"id":"tag:google.com,2005:reader/item/0000000000000001","title":"Hi","published":1700000000,"canonical":[{"href":"https://example.com/a"}],"summary":{"content":"<p>text</p>"},"categories":["user/-/state/com.google/starred"]}]}"#;
+        let (url, server) = mock(vec![ok("t"), ok(body)]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        let items = client
+            .get_items_contents(&["1".to_string(), "2".to_string()])
+            .await
+            .unwrap();
+        let requests = server.join().unwrap();
+
+        assert!(requests[1].starts_with("POST /reader/api/0/stream/items/contents "));
+        assert!(requests[1].ends_with("i=1&i=2&output=json&T=t"));
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].title.as_deref(), Some("Hi"));
+    }
+
+    #[tokio::test]
+    async fn items_contents_error_includes_the_status() {
+        let (url, server) = mock(vec![
+            ok("t"),
+            "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                .to_string(),
+        ]);
+        let client = GReaderClient::new(url, "authtok".to_string()).unwrap();
+
+        let error = client
+            .get_items_contents(&["1".to_string()])
+            .await
+            .unwrap_err();
+        server.join().unwrap();
+
+        assert!(
+            error.contains("Items contents request failed") && error.contains("401"),
+            "{error}"
+        );
+    }
+
+    #[tokio::test]
+    async fn items_contents_without_ids_does_not_call_the_server() {
+        let client =
+            GReaderClient::new("http://127.0.0.1:1".to_string(), "authtok".to_string()).unwrap();
+
+        assert!(client.get_items_contents(&[]).await.unwrap().is_empty());
+    }
+
+    // ── Pure helpers ─────────────────────────────────────────────────────────
+
+    #[test]
+    fn new_rejects_empty_values() {
+        assert!(GReaderClient::new(String::new(), "t".to_string()).is_err());
+        assert!(GReaderClient::new("http://x".to_string(), String::new()).is_err());
+    }
+
+    #[test]
+    fn normalize_item_id_handles_every_form() {
+        let long = "tag:google.com,2005:reader/item/00000000000000ff";
+        assert_eq!(normalize_item_id(long), long);
+        assert_eq!(normalize_item_id("255"), long);
+        assert_eq!(
+            normalize_item_id("-1"),
+            "tag:google.com,2005:reader/item/ffffffffffffffff"
+        );
+        assert_eq!(normalize_item_id("weird"), "weird");
+    }
+
+    #[test]
+    fn item_is_converted_to_an_entry() {
+        let item: GReaderItem = serde_json::from_str(
+            r#"{"id":"tag:google.com,2005:reader/item/1","title":"Hi","published":1700000000,"canonical":[{"href":"https://example.com/a"}],"summary":{"content":"<p>text</p>"},"author":"Ann","categories":["user/-/state/com.google/starred"]}"#,
+        )
+        .unwrap();
+
+        let entry = greader_item_to_new_entry(&item, 5);
+
+        assert_eq!(entry.feed_id, 5);
+        assert_eq!(entry.link, "https://example.com/a");
+        assert_eq!(entry.read, 0);
+        assert_eq!(entry.read_later, 1);
+        assert_eq!(entry.author.as_deref(), Some("Ann"));
+        assert_eq!(entry.content.as_deref(), Some("<p>text</p>"));
+        assert_eq!(
+            entry.external_id.as_deref(),
+            Some("tag:google.com,2005:reader/item/1")
+        );
+        assert!(entry.pub_date.is_some());
+    }
+
+    #[test]
+    fn item_link_falls_back_to_alternate() {
+        let item: GReaderItem =
+            serde_json::from_str(r#"{"id":"1","alternate":[{"href":"https://example.com/alt"}]}"#)
+                .unwrap();
+
+        let entry = greader_item_to_new_entry(&item, 1);
+
+        assert_eq!(entry.link, "https://example.com/alt");
+        assert_eq!(entry.read_later, 0);
     }
 }

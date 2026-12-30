@@ -28,6 +28,19 @@ pub fn rename(
     }
 }
 
+pub fn feeds_in(
+    folder_account_id: i32,
+    folder_name: &str,
+    app_handle: tauri::AppHandle,
+) -> Vec<crate::models::Feed> {
+    let conn = &mut establish_connection(&app_handle);
+    feeds
+        .filter(folder.eq(folder_name))
+        .filter(account_id.eq(folder_account_id))
+        .load::<crate::models::Feed>(conn)
+        .unwrap_or_default()
+}
+
 pub fn delete(folder_account_id: i32, folder_name: String, app_handle: tauri::AppHandle) -> bool {
     let conn = &mut establish_connection(&app_handle);
 

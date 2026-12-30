@@ -466,3 +466,404 @@ impl NewEntry {
         })
     }
 }
+
+#[cfg(test)]
+impl Feed {
+    pub fn fixture() -> Self {
+        let epoch = DateTime::from_timestamp(0, 0).unwrap().naive_utc();
+        Feed {
+            id: 1,
+            title: "My feed".to_string(),
+            description: String::new(),
+            link: "https://example.com/rss".to_string(),
+            icon: None,
+            last_fetch: None,
+            latest_entry: None,
+            kind: "rss".to_string(),
+            items_count: None,
+            folder: None,
+            proxy: String::new(),
+            entry_limit: 0,
+            history_limit: 0,
+            update_interval_minutes: 60,
+            notifications_enabled: 0,
+            created_at: epoch,
+            updated_at: epoch,
+            account_id: Some(1),
+            external_id: None,
+            default_entry_type: "entry".to_string(),
+        }
+    }
+}
+
+#[cfg(test)]
+impl NewFeed {
+    pub fn fixture() -> Self {
+        NewFeed {
+            title: "My feed".to_string(),
+            description: String::new(),
+            link: "https://example.com/rss".to_string(),
+            icon: None,
+            last_fetch: None,
+            latest_entry: None,
+            kind: "rss".to_string(),
+            items_count: None,
+            folder: None,
+            update_interval_minutes: 60,
+            notifications_enabled: 0,
+            account_id: None,
+            external_id: None,
+            default_entry_type: "entry".to_string(),
+        }
+    }
+}
+
+#[cfg(test)]
+impl Entry {
+    pub fn fixture() -> Self {
+        let epoch = DateTime::from_timestamp(0, 0).unwrap().naive_utc();
+        Entry {
+            id: 1,
+            title: Some("Title".to_string()),
+            link: "https://example.com/a".to_string(),
+            thumbnail: None,
+            pub_date: None,
+            description: None,
+            content: None,
+            read_later: 0,
+            read: 0,
+            hide: 0,
+            author: None,
+            feed_id: 1,
+            created_at: epoch,
+            updated_at: epoch,
+            external_id: None,
+            entry_type: "entry".to_string(),
+            media_content_url: None,
+            media_content_type: None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::NaiveDate;
+
+    fn datetime(y: i32, m: u32, d: u32, h: u32) -> NaiveDateTime {
+        NaiveDate::from_ymd_opt(y, m, d)
+            .unwrap()
+            .and_hms_opt(h, 0, 0)
+            .unwrap()
+    }
+
+    fn rss_channel(items: &str) -> rss::Channel {
+        let xml = format!(
+            r#"<?xml version="1.0"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+  <title>Blog</title>
+  <link>https://example.com</link>
+  <description>About things</description>
+  <pubDate>Mon, 01 Jan 2024 10:00:00 +0000</pubDate>
+  <image><url>https://example.com/logo.png</url><title>Blog</title><link>https://example.com</link></image>
+  {items}
+</channel>
+</rss>"#
+        );
+        rss::Channel::read_from(xml.as_bytes()).unwrap()
+    }
+
+    fn atom_feed(attrs: &str, extra: &str, entries: &str) -> atom_syndication::Feed {
+        let xml = format!(
+            r#"<?xml version="1.0"?>
+<feed xmlns="http://www.w3.org/2005/Atom" {attrs}>
+  <id>urn:feed</id>
+  <title>Atom blog</title>
+  <updated>2024-01-02T10:00:00Z</updated>
+  {extra}
+  {entries}
+</feed>"#
+        );
+        xml.parse().unwrap()
+    }
+
+    fn atom_entry(inner: &str) -> atom_syndication::Entry {
+        atom_feed("", "", &format!("<entry><id>urn:e</id><title>Post</title><updated>2024-01-02T10:00:00Z</updated>{inner}</entry>"))
+            .entries
+            .remove(0)
+    }
+
+    // ── NewFeed from rss / atom ───────────────────────────────────────────────
+
+    #[test]
+    fn new_feed_from_rss_channel() {
+        let channel = rss_channel(
+            "<item><title>One</title><pubDate>Mon, 01 Jan 2024 10:00:00 +0000</pubDate></item>",
+        );
+
+        let feed = NewFeed::from(&channel);
+
+        assert_eq!(feed.title, "Blog");
+        assert_eq!(feed.description, "About things");
+        assert_eq!(feed.link, "https://example.com");
+        assert_eq!(feed.icon.as_deref(), Some("https://example.com/logo.png"));
+        assert_eq!(feed.kind, "rss");
+        assert_eq!(feed.items_count, Some(1));
+        assert_eq!(feed.latest_entry, Some(datetime(2024, 1, 1, 10)));
+        assert_eq!(feed.folder, None);
+        assert_eq!(feed.account_id, None);
+        assert_eq!(feed.external_id, None);
+        assert_eq!(feed.default_entry_type, "entry");
+        assert!(feed.last_fetch.is_some());
+        // Fewer than two dates: falls back to the maximum interval
+        assert_eq!(feed.update_interval_minutes, 1440);
+    }
+
+    #[test]
+    fn new_feed_from_atom_feed() {
+        let atom = atom_feed(
+            r#"xml:base="https://example.com/""#,
+            "<subtitle>About things</subtitle><logo>https://example.com/logo.png</logo>",
+            "<entry><id>urn:e</id><title>Post</title><updated>2024-01-02T10:00:00Z</updated></entry>",
+        );
+
+        let feed = NewFeed::from(&atom);
+
+        assert_eq!(feed.title, "Atom blog");
+        assert_eq!(feed.description, "About things");
+        assert_eq!(feed.link, "https://example.com/");
+        assert_eq!(feed.icon.as_deref(), Some("https://example.com/logo.png"));
+        assert_eq!(feed.kind, "atom");
+        assert_eq!(feed.items_count, Some(1));
+        assert_eq!(feed.latest_entry, Some(datetime(2024, 1, 2, 10)));
+        assert_eq!(feed.update_interval_minutes, 1440);
+    }
+
+    #[test]
+    fn new_feed_from_atom_prefers_icon_over_logo_and_defaults_empty_fields() {
+        let atom = atom_feed(
+            "",
+            "<icon>https://example.com/icon.png</icon><logo>https://example.com/logo.png</logo>",
+            "",
+        );
+
+        let feed = NewFeed::from(&atom);
+
+        assert_eq!(feed.icon.as_deref(), Some("https://example.com/icon.png"));
+        assert_eq!(feed.description, "");
+        assert_eq!(feed.link, "");
+        assert_eq!(feed.items_count, Some(0));
+    }
+
+    // ── NewEntry from rss items ───────────────────────────────────────────────
+
+    #[test]
+    fn new_entry_from_rss_item() {
+        let channel = rss_channel(
+            r#"<item>
+                <title>One</title>
+                <link>https://example.com/one</link>
+                <description>&lt;p&gt;Hello &lt;b&gt;world&lt;/b&gt;&lt;/p&gt;</description>
+                <author>ann@example.com</author>
+                <pubDate>Mon, 01 Jan 2024 10:00:00 +0000</pubDate>
+            </item>"#,
+        );
+        let item = channel.items().first().unwrap().clone();
+
+        let entry = NewEntry::from_rss_item(item, "https://fallback", "video");
+
+        assert_eq!(entry.feed_id, 0);
+        assert_eq!(entry.title.as_deref(), Some("One"));
+        assert_eq!(entry.link, "https://example.com/one");
+        assert_eq!(entry.description.as_deref(), Some("Hello world"));
+        assert_eq!(entry.content.as_deref(), Some("<p>Hello <b>world</b></p>"));
+        assert_eq!(entry.author.as_deref(), Some("ann@example.com"));
+        assert_eq!(entry.pub_date, Some(datetime(2024, 1, 1, 10)));
+        assert_eq!(entry.entry_type, "video");
+        assert_eq!((entry.read, entry.read_later, entry.hide), (0, 0, 0));
+        assert_eq!(entry.external_id, None);
+        assert_eq!(entry.media_content_url, None);
+        assert_eq!(entry.media_content_type.as_deref(), Some("image/png"));
+    }
+
+    #[test]
+    fn new_entry_from_rss_item_uses_the_fallback_link() {
+        let channel = rss_channel("<item><title>One</title></item>");
+        let item = channel.items().first().unwrap().clone();
+
+        let entry = NewEntry::from_rss_item(item, "https://fallback", "entry");
+
+        assert_eq!(entry.link, "https://fallback");
+        assert_eq!(entry.pub_date, None);
+    }
+
+    #[test]
+    fn new_entry_from_rss_item_reads_media_content_and_thumbnail() {
+        let channel = rss_channel(
+            r#"<item>
+                <title>One</title>
+                <media:content url="https://example.com/v.mp4" type="video/mp4"/>
+                <media:thumbnail url="https://example.com/t.jpg"/>
+            </item>"#,
+        );
+        let item = channel.items().first().unwrap().clone();
+
+        let entry = NewEntry::from_rss_item(item, "https://fallback", "entry");
+
+        assert_eq!(
+            entry.media_content_url.as_deref(),
+            Some("https://example.com/v.mp4")
+        );
+        assert_eq!(entry.media_content_type.as_deref(), Some("video/mp4"));
+        assert_eq!(
+            entry.thumbnail.as_deref(),
+            Some("https://example.com/t.jpg")
+        );
+    }
+
+    // ── NewEntry from atom entries ────────────────────────────────────────────
+
+    #[test]
+    fn new_entry_from_atom_entry() {
+        let atom = atom_entry(
+            r#"<link href="https://example.com/post"/>
+               <published>2024-01-01T08:00:00Z</published>
+               <summary>&lt;p&gt;Short&lt;/p&gt;</summary>
+               <content type="html">&lt;p&gt;Long&lt;/p&gt;</content>"#,
+        );
+
+        let entry = NewEntry::from_atom_entry(atom, "Atom blog", "entry").unwrap();
+
+        assert_eq!(entry.feed_id, 0);
+        assert_eq!(entry.title.as_deref(), Some("Post"));
+        assert_eq!(entry.link, "https://example.com/post");
+        // `published` wins over `updated`
+        assert_eq!(entry.pub_date, Some(datetime(2024, 1, 1, 8)));
+        assert_eq!(entry.description.as_deref(), Some("Short"));
+        assert_eq!(entry.content.as_deref(), Some("<p>Long</p>"));
+        assert_eq!(entry.author.as_deref(), Some("Atom blog"));
+    }
+
+    #[test]
+    fn new_entry_from_atom_entry_falls_back_to_updated_and_summary() {
+        let atom = atom_entry(r#"<link href="https://example.com/post"/><summary>Short</summary>"#);
+
+        let entry = NewEntry::from_atom_entry(atom, "Atom blog", "entry").unwrap();
+
+        assert_eq!(entry.pub_date, Some(datetime(2024, 1, 2, 10)));
+        assert_eq!(entry.content.as_deref(), Some("Short"));
+    }
+
+    #[test]
+    fn new_entry_from_atom_entry_without_link_is_skipped() {
+        let atom = atom_entry("<summary>Short</summary>");
+
+        assert!(NewEntry::from_atom_entry(atom, "Atom blog", "entry").is_none());
+    }
+
+    // ── Feed + item / entry helpers ───────────────────────────────────────────
+
+    #[test]
+    fn new_entry_from_feed_and_item_sets_feed_id_and_type() {
+        let channel = rss_channel("<item><title>One</title></item>");
+        let item = channel.items().first().unwrap().clone();
+        let feed = Feed {
+            id: 9,
+            default_entry_type: "video".to_string(),
+            ..Feed::fixture()
+        };
+
+        let entry = NewEntry::from_feed_and_item(&feed, item);
+
+        assert_eq!(entry.feed_id, 9);
+        assert_eq!(entry.entry_type, "video");
+        assert_eq!(entry.link, "https://example.com/rss");
+    }
+
+    #[test]
+    fn new_entry_from_feed_and_entry_sets_feed_id() {
+        let atom = atom_entry(r#"<link href="https://example.com/post"/>"#);
+        let feed = Feed {
+            id: 9,
+            ..Feed::fixture()
+        };
+
+        let entry = NewEntry::from_feed_and_entry(&feed, atom).unwrap();
+
+        assert_eq!(entry.feed_id, 9);
+        assert_eq!(entry.author.as_deref(), Some("My feed"));
+    }
+
+    #[test]
+    fn new_entry_from_entry_copies_every_field() {
+        let source = Entry {
+            id: 5,
+            thumbnail: Some("t".to_string()),
+            pub_date: Some(datetime(2024, 1, 1, 10)),
+            description: Some("d".to_string()),
+            content: Some("c".to_string()),
+            read_later: 1,
+            read: 1,
+            hide: 1,
+            author: Some("a".to_string()),
+            feed_id: 3,
+            external_id: Some("ext".to_string()),
+            entry_type: "video".to_string(),
+            media_content_url: Some("u".to_string()),
+            media_content_type: Some("m".to_string()),
+            ..Entry::fixture()
+        };
+
+        let entry = NewEntry::from(&source);
+
+        assert_eq!(entry.title, source.title);
+        assert_eq!(entry.link, source.link);
+        assert_eq!(entry.thumbnail, source.thumbnail);
+        assert_eq!(entry.pub_date, source.pub_date);
+        assert_eq!(entry.description, source.description);
+        assert_eq!(entry.content, source.content);
+        assert_eq!(
+            (entry.read_later, entry.read, entry.hide, entry.feed_id),
+            (1, 1, 1, 3)
+        );
+        assert_eq!(entry.author, source.author);
+        assert_eq!(entry.external_id, source.external_id);
+        assert_eq!(entry.entry_type, "video");
+        assert_eq!(entry.media_content_url, source.media_content_url);
+        assert_eq!(entry.media_content_type, source.media_content_type);
+    }
+
+    // ── ScrapedFeed ───────────────────────────────────────────────────────────
+
+    #[test]
+    fn scraped_feed_from_rss_uses_the_given_link() {
+        let channel = rss_channel("<item><title>One</title></item><item><title>Two</title></item>");
+
+        let scraped = ScrapedFeed::from_rss(channel, "https://example.com/feed.xml");
+
+        assert_eq!(scraped.feed.link, "https://example.com/feed.xml");
+        assert_eq!(scraped.feed.items_count, Some(2));
+        assert_eq!(scraped.entries.len(), 2);
+        assert!(scraped.entries.iter().all(|e| e.feed_id == 0));
+        assert_eq!(scraped.entries[0].link, "https://example.com/feed.xml");
+    }
+
+    #[test]
+    fn scraped_feed_from_atom_skips_entries_without_link() {
+        let atom = atom_feed(
+            "",
+            "",
+            r#"<entry><id>urn:1</id><title>With</title><updated>2024-01-02T10:00:00Z</updated><link href="https://example.com/1"/></entry>
+               <entry><id>urn:2</id><title>Without</title><updated>2024-01-02T10:00:00Z</updated></entry>"#,
+        );
+
+        let scraped = ScrapedFeed::from_atom(atom, "https://example.com/atom.xml");
+
+        assert_eq!(scraped.feed.link, "https://example.com/atom.xml");
+        assert_eq!(scraped.feed.kind, "atom");
+        assert_eq!(scraped.entries.len(), 1);
+        assert_eq!(scraped.entries[0].title.as_deref(), Some("With"));
+        assert_eq!(scraped.entries[0].author.as_deref(), Some("Atom blog"));
+    }
+}

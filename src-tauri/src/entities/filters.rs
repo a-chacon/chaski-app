@@ -42,10 +42,9 @@ pub fn apply_filters(entries: Vec<NewEntry>, filters_to_apply: Vec<Filter>) -> V
                                 return false; // Short-circuit: if any filter fails, skip the item
                             }
                         }
-                        "OR"
-                            if matches => {
-                                return true; // Short-circuit: if any filter passes, keep the item
-                            }
+                        "OR" if matches => {
+                            return true; // Short-circuit: if any filter passes, keep the item
+                        }
                         _ => {}
                     }
                 }

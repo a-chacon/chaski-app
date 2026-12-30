@@ -140,7 +140,7 @@ pub async fn destroy_feed(feed_id: i32, app_handle: tauri::AppHandle) -> Result<
                         (account.server_url, account.auth_token)
                     {
                         if let Ok(client) = GReaderClient::new(server_url, auth_token) {
-                            if client.delete_feed(&feed.link).await.is_err() {
+                            if client.delete_feed(&feed).await.is_err() {
                                 return Ok(json!({
                                     "success": false,
                                     "message": "We couldn't delete the feed from the remote server. Please try again later.",

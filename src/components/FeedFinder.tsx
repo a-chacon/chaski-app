@@ -20,7 +20,7 @@ function discoverFeedToFeedInterface(feed: DiscoverFeed, accountId: number): Fee
     title: feed.title,
     description: feed.description,
     link: feed.link,
-    icon: `https://www.google.com/s2/favicons?domain=${feed.host}&sz=32`,
+    icon: feed.favicon_url,
     last_fetch: new Date(0),
     latest_entry: new Date(0),
     items_count: 0,

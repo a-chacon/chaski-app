@@ -43,8 +43,12 @@ const FeedSite: React.FC<FeedSiteProps> = ({ feed }) => {
     <div className="flex gap-5">
       <img
         alt={currentFeed.title}
-        src={currentFeed.icon}
-        className="h-8 self-center"
+        src={currentFeed.icon || "/chaski.png"}
+        onError={(e) => {
+          const img = e.currentTarget;
+          if (!img.src.endsWith("/chaski.png")) img.src = "/chaski.png";
+        }}
+        className="h-8 w-8 object-contain self-center"
       />
       <div className="flex flex-col gap-1 items-start justify-center">
         <h4 className="text-small font-semibold leading-none">

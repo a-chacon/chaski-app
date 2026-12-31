@@ -22,12 +22,12 @@
       "minimumSystemVersion": "13.3"
     },
     "android": {
-      "versionCode": 12001
+      "versionCode": 13000
     }
   },
   "productName": "Chaski",
   "mainBinaryName": "chaski",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "identifier": "com.chaski.app",
   "plugins": {
     "updater": {

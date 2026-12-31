@@ -1,0 +1,6 @@
+* The search modal is now a search page, with search inside the content of entries
+* Google Reader API accounts now work with Miniflux
+* OPML files can be imported on Android
+* Feed discovery icons no longer load from Google
+* Entry list stays in sync with the article page
+* Removed non-free fonts

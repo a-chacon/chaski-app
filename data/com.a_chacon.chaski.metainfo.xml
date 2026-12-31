@@ -33,6 +33,26 @@
   </provides>
 
   <releases>
+    <release version="0.13.0" date="2026-12-31">
+      <description>
+        <p>Added:</p>
+        <ul>
+          <li>Search page replacing the search modal, now also searching the content of entries.</li>
+        </ul>
+        <p>Changed:</p>
+        <ul>
+          <li>Google Reader API client reworked to work with Miniflux.</li>
+          <li>Non-free fonts removed; only freely licensed fonts remain.</li>
+        </ul>
+        <p>Fixed:</p>
+        <ul>
+          <li>OPML files can be selected on Android.</li>
+          <li>Feed discovery icons no longer load from Google.</li>
+          <li>The entry list stays in sync with the article page.</li>
+          <li>Native dialogs match the selected theme.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.12.1" date="2026-12-26">
       <description>
         <p>Changed:</p>

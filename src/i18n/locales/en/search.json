@@ -1,5 +1,16 @@
 {
+  "title": "Search",
+  "subtitle": "Find feeds and entries, including their full content.",
+  "placeholder": "Search feeds, titles and content…",
+  "clear": "Clear search",
+  "hint": "Start typing to search your feeds and entries.",
+  "minChars": "Type at least {{count}} characters to search.",
   "noResults": "No results found.",
+  "noResultsFor": "No results found for \"{{query}}\".",
+  "all": "All",
   "feeds": "Feeds",
-  "entries": "Entries"
+  "entries": "Entries",
+  "matchInContent": "In content",
+  "unread": "Unread",
+  "refine": "Showing the top 50 entries. Refine your search to narrow it down."
 }

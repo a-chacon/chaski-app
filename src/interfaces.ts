@@ -43,6 +43,8 @@ export interface EntryInterface {
   external_id?: number;
   media_content_url?: string;
   media_content_type?: string;
+  /** Search excerpt with matches wrapped in \u0001..\u0002 (search results only). */
+  snippet?: string;
 }
 
 

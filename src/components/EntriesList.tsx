@@ -15,6 +15,7 @@ interface EntriesListProps {
   onRefresh?: () => void;
   /** Static, read-only list: no infinite scroll, no entry actions. */
   preview?: boolean;
+  hideEndMessage?: boolean;
 }
 
 interface EndMessageProps {
@@ -41,6 +42,7 @@ function EntriesList({
   header,
   onRefresh,
   preview = false,
+  hideEndMessage = false,
 }: EntriesListProps) {
   const { entriesLayout: display } = useAppContext();
   const { t } = useTranslation("entries");
@@ -79,7 +81,7 @@ function EntriesList({
           </div>
         }
         scrollableTarget="mainDiv"
-        endMessage={<EndMessage display={display} />}
+        endMessage={hideEndMessage ? null : <EndMessage display={display} />}
         className={listClass}
         pullDownToRefresh={!!onRefresh}
         refreshFunction={onRefresh}

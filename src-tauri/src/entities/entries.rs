@@ -89,7 +89,11 @@ pub fn get_entries_with_feed(
 
     entries_with_feeds
         .into_iter()
-        .map(|(entry, feed)| ShortEntryWithFeed { entry, feed })
+        .map(|(entry, feed)| ShortEntryWithFeed {
+            entry,
+            feed,
+            snippet: None,
+        })
         .collect()
 }
 
@@ -231,11 +235,19 @@ pub async fn full_text_search(
     text: &String,
     account_id_filter: Option<i32>,
     app_handle: tauri::AppHandle,
-) -> Vec<Entry> {
+) -> Vec<ShortEntryWithFeed> {
+    #[derive(QueryableByName)]
+    struct MatchedId {
+        #[diesel(sql_type = diesel::sql_types::Integer)]
+        matched_id: i32,
+        #[diesel(sql_type = diesel::sql_types::Nullable<diesel::sql_types::Text>)]
+        snippet: Option<String>,
+    }
+
     let conn = &mut establish_connection(&app_handle);
 
     let mut query = String::from(
-        "SELECT entries.* FROM entries INNER JOIN entries_fts ON entries_fts.entry_id = entries.id WHERE entries_fts MATCH ?",
+        "SELECT entries.id AS matched_id, snippet(entries_fts, -1, char(1), char(2), '…', 32) AS snippet FROM entries INNER JOIN entries_fts ON entries_fts.entry_id = entries.id WHERE entries_fts MATCH ?",
     );
 
     if let Some(account_id_eq) = account_id_filter {
@@ -245,12 +257,44 @@ pub async fn full_text_search(
         ));
     }
 
-    query.push_str(" LIMIT 15");
+    query.push_str(" ORDER BY entries_fts.rank LIMIT 50");
 
-    sql_query(query)
+    let matches: Vec<MatchedId> = match sql_query(query)
         .bind::<diesel::sql_types::Text, _>(crate::core::common::fts_phrase(text))
-        .load::<Entry>(conn)
-        .expect("Error loading feeds")
+        .load::<MatchedId>(conn)
+    {
+        Ok(rows) => rows,
+        Err(e) => {
+            log::error!(target: "chaski:entries", "Error searching entries: {:?}", e);
+            return Vec::new();
+        }
+    };
+
+    let ids: Vec<i32> = matches.iter().map(|m| m.matched_id).collect();
+
+    let mut rows: Vec<(ShortEntry, Feed)> = entries
+        .inner_join(feeds)
+        .filter(entries::id.eq_any(&ids))
+        .select((ShortEntry::as_select(), Feed::as_select()))
+        .load(conn)
+        .unwrap_or_default();
+
+    // Keep FTS relevance order.
+    rows.sort_by_key(|(e, _)| ids.iter().position(|i| *i == e.id).unwrap_or(usize::MAX));
+
+    rows.into_iter()
+        .map(|(entry, feed)| {
+            let snippet = matches
+                .iter()
+                .find(|m| m.matched_id == entry.id)
+                .and_then(|m| m.snippet.clone());
+            ShortEntryWithFeed {
+                entry,
+                feed,
+                snippet,
+            }
+        })
+        .collect()
 }
 
 pub fn trim_feed_history(feed: Feed, app_handle: tauri::AppHandle) {

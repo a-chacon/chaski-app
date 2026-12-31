@@ -1,5 +1,16 @@
 {
+  "title": "Buscar",
+  "subtitle": "Encuentra fuentes y entradas, incluyendo su contenido completo.",
+  "placeholder": "Buscar fuentes, títulos y contenido…",
+  "clear": "Limpiar búsqueda",
+  "hint": "Empieza a escribir para buscar en tus fuentes y entradas.",
+  "minChars": "Escribe al menos {{count}} caracteres para buscar.",
   "noResults": "No se encontraron resultados.",
+  "noResultsFor": "No se encontraron resultados para \"{{query}}\".",
+  "all": "Todo",
   "feeds": "Fuentes",
-  "entries": "Entradas"
+  "entries": "Entradas",
+  "matchInContent": "En el contenido",
+  "unread": "No leída",
+  "refine": "Mostrando las 50 mejores entradas. Afina tu búsqueda para reducirlas."
 }

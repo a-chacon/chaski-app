@@ -194,6 +194,9 @@ pub struct ShortEntryWithFeed {
     #[serde(flatten)]
     pub entry: ShortEntry,
     pub feed: Feed,
+    /// Search excerpt with matches wrapped in \u{1}..\u{2}. Only set by search.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub snippet: Option<String>,
 }
 
 #[derive(Serialize)]

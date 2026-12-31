@@ -20,7 +20,7 @@ import { useAppContext } from "../AppContext";
 import NewAccountModal from "./NewAccountModal";
 import { AccountInterface } from "../interfaces";
 import { deleteAccount } from "../helpers/accountsData";
-import SearchModal from "./SearchModal";
+import SearchButton from "./SearchButton";
 
 
 import { useTranslation } from "react-i18next";
@@ -150,7 +150,7 @@ const WindowTitlebar: React.FC = () => {
         </Tooltip>
         <Tooltip content={t("titlebar:searchFeedsAndEntries")} delay={300}>
           <div>
-            <SearchModal size={isMobile ? "md" : "sm"} iconSize={isMobile ? 22 : 18} />
+            <SearchButton size={isMobile ? "md" : "sm"} iconSize={isMobile ? 22 : 18} />
           </div>
         </Tooltip>
 

@@ -7,6 +7,31 @@ import { useAppContext } from "../../../AppContext";
 import { updateEntryAsRead } from "../../../helpers/entriesData";
 import { sanitizeUrl } from "../../../helpers/sanitizeUrl";
 
+const MATCH_START = String.fromCharCode(1);
+const MATCH_END = String.fromCharCode(2);
+
+/** Renders a search excerpt: strips HTML and highlights the marked matches. */
+const SearchSnippet: React.FC<{ snippet: string }> = ({ snippet }) => {
+  const text = (
+    new DOMParser().parseFromString(snippet, "text/html").body.textContent ?? ""
+  ).replace(/\s+/g, " ");
+
+  return (
+    <>
+      {text.split(MATCH_START).map((chunk, i) => {
+        if (i === 0) return chunk;
+        const [match, rest] = chunk.split(MATCH_END);
+        return (
+          <span key={i}>
+            <mark className="bg-primary/25 text-inherit rounded-sm px-0.5">{match}</mark>
+            {rest}
+          </span>
+        );
+      })}
+    </>
+  );
+};
+
 interface EntryCardProps {
   entry: EntryInterface;
   header: boolean;
@@ -170,7 +195,7 @@ const EntryCard: React.FC<EntryCardProps> = ({ entry: inputEntry, preview = fals
           </h3>
 
           <p className={`opacity-75 text-sm ${isGrid ? "line-clamp-3" : "line-clamp-2"}`}>
-            {entry.description || ""}
+            {entry.snippet ? <SearchSnippet snippet={entry.snippet} /> : entry.description || ""}
           </p>
         </>,
       )}

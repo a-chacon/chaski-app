@@ -83,6 +83,18 @@ pub async fn delete_folder(
         if account.kind == "greaderapi" {
             if let (Some(server_url), Some(auth_token)) = (account.server_url, account.auth_token) {
                 if let Ok(client) = GReaderClient::new(server_url, auth_token) {
+                    for feed in
+                        crate::entities::folders::feeds_in(account_id, &folder, app_handle.clone())
+                    {
+                        if let Err(e) = client.delete_feed(&feed).await {
+                            log::warn!("Failed to delete feed {}: {}", feed.link, e);
+                            return Ok(json!({
+                                "success": false,
+                                "message": "We couldn't delete the folder's feeds on the remote server. Please try again later.",
+                                "data": null
+                            }).to_string());
+                        }
+                    }
                     if client.disable_tag(&folder).await.is_err() {
                         return Ok(json!({
                             "success": false,

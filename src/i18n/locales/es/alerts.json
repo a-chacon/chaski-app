@@ -10,5 +10,16 @@
     "title": "¿Cómo va tu experiencia?",
     "body": "Has estado usando la aplicación por un tiempo. ¿Te gustaría dejarnos tu opinión?",
     "give": "Dar opinión"
+  },
+  "update": {
+    "title": "Actualización disponible",
+    "available": "Chaski {{version}} está disponible. Tienes la versión {{current}}. ¿Quieres descargarla?",
+    "manual": "Chaski {{version}} está disponible. Tienes la versión {{current}}. Descárgala desde la página de versiones para actualizar.",
+    "ready": "Chaski {{version}} se ha descargado. ¿Quieres instalarla y reiniciar ahora?",
+    "failed": "No se pudo instalar la actualización: {{error}}",
+    "download": "Descargar",
+    "restart": "Instalar y reiniciar",
+    "openReleases": "Abrir página de versiones",
+    "later": "Más tarde"
   }
 }

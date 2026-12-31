@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.13.0 - 2026-12-31
+
+### Added
+
+- Search page. The search modal was replaced by a dedicated page, improved to also search the content of entries. ([#208](https://github.com/a-chacon/chaski-app/pull/208)) by @a-chacon
+
+### Changed
+
+- Google Reader API client reworked to work with Miniflux (token sent as form field in POST requests, quickadd as POST). ([#207](https://github.com/a-chacon/chaski-app/pull/207)) by @a-chacon
+- Removed non-free fonts (Arial, Times New Roman, Tisa Sans Pro, Georgia, Trajan Pro, Bookerly, Apple Garamond, Baskerville and Assassin$). Only freely licensed fonts remain. ([#204](https://github.com/a-chacon/chaski-app/pull/204)) by @a-chacon
+
+### Fixed
+
+- OPML files can be selected in the file picker on Android. ([#206](https://github.com/a-chacon/chaski-app/pull/206)) by @a-chacon
+- Feed finder loads favicons from the API instead of Google, so no sites are sent to Google. ([#205](https://github.com/a-chacon/chaski-app/pull/205)) by @a-chacon
+- The entry list stays in sync with the article page, and opened articles are marked as read in the list. ([#203](https://github.com/a-chacon/chaski-app/pull/203)) by @VSK-18
+- Native dialogs match the selected theme. ([#157](https://github.com/a-chacon/chaski-app/pull/157)) by @pguridi
+
 ## 0.12.1 - 2026-12-26
 
 ### Changed
